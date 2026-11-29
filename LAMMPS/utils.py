@@ -5,8 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from drona_utils import drona_add_additional_file, drona_add_message
-from drona_runtime_utils import (drona_cluster_name, retrieve_gpu_monitor_start_nvml,
-                                 retrieve_gpu_monitor_stop, retrieve_slurm_params)
+from drona_runtime_utils import drona_cluster_name, retrieve_slurm_params
 
 from lammps_report import main
 
@@ -15,7 +14,8 @@ DEFAULT_MEMORY = "40G"
 DEFAULT_WALLTIME = "02:00"
 # Accelerators per cluster: accelerators/<cluster>.json, built by an admin with
 # configuration/generate_accelerators.py (also the hardware filter options, retrieve_accelerators).
-# "vendor": the shared GPU monitor uses NVML, so it only runs for nvidia (not PVC).
+# "vendor": the shared GPU monitor uses NVML, so the Monitor GPU checkbox only shows for nvidia
+# (condition accel_vendor.nvidia in schemas/create.schema.json; not PVC).
 # "constraints": GPU count -> Slurm --constraint (e.g. PVC Xe Link: 2 -> xelink2).
 ACCELERATORS_DIR = Path(__file__).resolve().parent / "accelerators"
 
@@ -28,10 +28,6 @@ def _accelerators():
             return {o["value"]: o for o in json.load(f) if isinstance(o, dict) and o.get("value")}
     except (OSError, ValueError, TypeError, KeyError):
         return {}
-
-
-def _is_nvidia(gpu_type):
-    return _accelerators().get((gpu_type or "").lower(), {}).get("vendor") == "nvidia"
 
 
 def retrieve_driver_contents(mode, cancel_jobs=""):
@@ -92,18 +88,6 @@ def retrieve_lammps_slurm_params(mode, json_input, gpu_count, cpu_count, memory,
 
     return retrieve_slurm_params("1", str(tasks), str(cpus), memory or DEFAULT_MEMORY, gpu, numgpu,
                                  walltime or DEFAULT_WALLTIME, account, extra)
-
-
-def retrieve_lammps_gpu_monitor_start(gpu_type, monitor_enabled):
-    if not _is_nvidia(gpu_type):
-        return ""
-    return retrieve_gpu_monitor_start_nvml(gpu_type, monitor_enabled)
-
-
-def retrieve_lammps_gpu_monitor_stop(gpu_type, monitor_enabled):
-    if not _is_nvidia(gpu_type):
-        return ""
-    return retrieve_gpu_monitor_stop(gpu_type, monitor_enabled)
 
 
 # LAMMPS writes log.lammps in the directory it runs in (the input file's directory, see

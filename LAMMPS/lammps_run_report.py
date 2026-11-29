@@ -676,7 +676,9 @@ def build_report(jobdir, jobid, thermo=None):
         r["hints"] = run_hints(r, setup) if r["finished"] else []
     return {"setup": setup, "runs": runs, "wall": wall, "messages": msgs.items(),
             "messages_dropped": msgs.dropped, "gpu_requested": gpu_req,
-            "setup_hints": setup_hints(setup, gpu_req)}
+            # LAMMPS prints its accelerator lines before the first run; until then
+            # (job just started, empty out file) "no GPU in use" would be a false alarm
+            "setup_hints": setup_hints(setup, gpu_req if runs else None)}
 
 # ---------------------------------------------------------------------------
 # Status strip: one line on top of the Manage page
