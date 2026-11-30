@@ -100,6 +100,20 @@ def _parse_learning_rate(value):
     return text, None
 
 
+def _learning_rate_warning(lr):
+    """A warning for a valid learning rate that is very likely a typo (e.g. 1e3 for 1e-3)."""
+    num = float(lr)
+    if num > 1:
+        # 1e3 for 1e-3 is the common slip; for e.g. 3 there's no good guess
+        hint = " Did you mean {:g}?".format(1 / num) if num >= 10 else ""
+        return (f"Learning rate {lr} is unusually high (typical values are 1e-5 to 1e-1): "
+                f"training will most likely diverge.{hint}")
+    if num < 1e-7:
+        return (f"Learning rate {lr} is unusually low (typical values are 1e-5 to 1e-1): "
+                "the model will barely change during training.")
+    return None
+
+
 def _parse_seed(value):
     if value is None:
         return 42, None
@@ -697,6 +711,9 @@ def generate_lightning_script(
     if lr_err:
         drona_add_message(lr_err, "error")
         return ""
+    lr_warning = _learning_rate_warning(lr)
+    if lr_warning:
+        drona_add_message(lr_warning, "warning")
 
     seed_val, seed_err = _parse_seed(seed)
     if seed_err:
