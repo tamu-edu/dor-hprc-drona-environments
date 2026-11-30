@@ -216,7 +216,8 @@
     "layout": {
       "preset": "card",
       "title": "RESOURCES",
-      "dot": false
+      "dot": false,
+      "summary": "memory $drona_memory · run time $drona_walltime · account $drona_account · extra $drona_extra_slurm"
     },
     "elements": {
       "ContainerAdditional": {
@@ -224,11 +225,11 @@
         "elements": {
           "memory": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory",
-            "help": "OPTIONAL: Total memory for the job. If you leave this empty, 40G is used."
+            "help": "Total memory for the job. If you leave this empty, 40G is used."
           },
           "Walltime": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
-            "help": "OPTIONAL: Time the job needs. If you leave this empty, 2 hours is used."
+            "help": "Time the job needs. If you leave this empty, 2 hours is used."
           }
         }
       },
@@ -252,7 +253,8 @@
     "layout": {
       "preset": "card",
       "title": "MONITORING",
-      "dot": false
+      "dot": false,
+      "summary": "CPU $drona_cpu_monitor · GPU $drona_gpu_monitor"
     },
     "elements": {
       "monitoringRow": {

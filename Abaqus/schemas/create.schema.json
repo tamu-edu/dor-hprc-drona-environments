@@ -63,7 +63,8 @@
     "layout": {
       "preset": "card",
       "title": "ABAQUS RESOURCES",
-      "dot": false
+      "dot": false,
+      "summary": "cores $cores · account $drona_account · extra $drona_extra_slurm"
     },
     "elements": {
       "ContainerAdditional": {
@@ -78,13 +79,13 @@
           },
           "memory": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory",
-            "label": "Memory",
-            "help": "OPTIONAL: The total amount of memory you estimate the job needs. Abaqus is told to use 90% of it (memory=), so it stays inside the request. Too little memory makes Abaqus/Standard write to disk (slow) or stop; the .dat file of a datacheck run shows the memory the model needs. If you leave it empty, a default is used."
+            "label": "Memory (total)",
+            "help": "The total amount of memory you estimate the job needs. Abaqus is told to use 90% of it (memory=), so it stays inside the request. Too little memory makes Abaqus/Standard write to disk (slow) or stop; the .dat file of a datacheck run shows the memory the model needs. If you leave it empty, a default is used."
           },
           "Walltime": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
-            "label": "Expected time needed to run",
-            "help": "OPTIONAL: The time you estimate the job will need. It's best to be conservative: if your job exceeds the requested time, it will be killed immediately and you might lose intermediate results. If you leave it empty, a default of 2 hours is used."
+            "label": "Run time",
+            "help": "The time you estimate the job will need. It's best to be conservative: if your job exceeds the requested time, it will be killed immediately and you might lose intermediate results. If you leave it empty, a default of 2 hours is used."
           }
         }
       },
@@ -185,7 +186,7 @@
         "elements": {
           "gpuDropdown": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerGPU/elements/drona_gpuDropdown",
-            "label": "Use GPU",
+            "label": "GPU",
             "help": "Rarely needed. NVIDIA GPUs speed up only the direct solver of Abaqus/Standard, for large implicit models (about a million degrees of freedom or more). Abaqus/Explicit doesn't use GPUs. Leave at no GPU unless you have measured a speed-up."
           },
           "numgpus": {
@@ -228,7 +229,7 @@
             "label": "Other abaqus options",
             "name": "abqoptions",
             "placeholder": "e.g. parallel=domain",
-            "help": "OPTIONAL: Other options for the abaqus command, as option=value separated by spaces. job, input, cpus, mp_mode, gpus, memory, scratch, user, double, oldjob, globalmodel and datacheck are set from the form."
+            "help": "Other options for the abaqus command, as option=value separated by spaces. job, input, cpus, mp_mode, gpus, memory, scratch, user, double, oldjob, globalmodel and datacheck are set from the form."
           }
         }
       }

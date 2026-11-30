@@ -39,13 +39,13 @@
           "drona_fileUploader": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_import_upload.json#/drona_ImportUpload/elements/drona_fileUploader",
             "label": "Upload additional scripts and data",
-            "help": "OPTIONAL: Upload input data or other R scripts (e.g., files sourced from the main R script) from your local machine."
+            "help": "Upload input data or other R scripts (e.g., files sourced from the main R script) from your local machine."
           },
           "RpathPicker": {
             "type": "picker",
             "label": "Additional R_LIBS_USER paths",
             "name": "rlibs",
-            "help": "OPTIONAL: Directories with R packages your script uses, added to R_LIBS_USER. You can add more than one directory. They are searched after the R_tamu libraries (a package that R_tamu already provides is taken from R_tamu) and before the site-wide CRAN/Bioconductor bundles. The packages must be built for the R version selected for this job, so use this with care. R_tamu already sets up R_LIBS_USER, which is the recommended way to install and use packages.",
+            "help": "Directories with R packages your script uses, added to R_LIBS_USER. You can add more than one directory. They are searched after the R_tamu libraries (a package that R_tamu already provides is taken from R_tamu) and before the site-wide CRAN/Bioconductor bundles. The packages must be built for the R version selected for this job, so use this with care. R_tamu already sets up R_LIBS_USER, which is the recommended way to install and use packages.",
             "localLabel": "select",
             "showHidden": "false",
             "multiple": "true"
@@ -61,7 +61,8 @@
     "layout": {
       "preset": "card",
       "title": "R RESOURCES",
-      "dot": false
+      "dot": false,
+      "summary": "threads $threads · workers $workers · runs $runs · account $drona_account · extra $drona_extra_slurm"
     },
     "elements": {
       "ThreadsCard": {
@@ -215,13 +216,13 @@
         "elements": {
           "memory": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory",
-            "label": "Memory",
-            "help": "OPTIONAL: The total amount of memory you estimate the job needs. It's best to be conservative and request more: if your job uses more memory than requested, it will be killed immediately and you might lose intermediate results. If you leave it empty, a default based on the cores requested is used."
+            "label": "Memory (total)",
+            "help": "The total amount of memory you estimate the job needs. It's best to be conservative and request more: if your job uses more memory than requested, it will be killed immediately and you might lose intermediate results. If you leave it empty, a default based on the cores requested is used."
           },
           "Walltime": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
-            "label": "Expected time needed to run",
-            "help": "OPTIONAL: The time you estimate the job will need. It's best to be conservative: if your job exceeds the requested time, it will be killed immediately and you might lose intermediate results. If you leave it empty, a default of 2 hours is used."
+            "label": "Run time",
+            "help": "The time you estimate the job will need. It's best to be conservative: if your job exceeds the requested time, it will be killed immediately and you might lose intermediate results. If you leave it empty, a default of 2 hours is used."
           }
         }
       },

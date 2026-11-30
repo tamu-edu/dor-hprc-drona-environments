@@ -53,7 +53,7 @@
             "type": "number",
             "label": "Commands per node (optional)",
             "name": "commandspernode",
-            "help": "OPTIONAL: number of commands each node runs at the same time. Leave empty to run as many as fit on a node (cores per node divided by threads per command).",
+            "help": "Number of commands each node runs at the same time. Leave empty to run as many as fit on a node (cores per node divided by threads per command).",
             "value": ""
           },
           "threads": {
@@ -82,7 +82,8 @@
     "layout": {
       "preset": "card",
       "title": "SLURM OPTIONS",
-      "dot": false
+      "dot": false,
+      "summary": "memory $drona_memory · run time $drona_walltime · account $drona_account · extra $drona_extra_slurm"
     },
     "elements": {
       "ContainerAdditional": {
@@ -90,11 +91,11 @@
         "elements": {
           "memory": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory",
-            "help": "OPTIONAL: total memory for the job, over all nodes. If empty, Drona requests memory in proportion to the cores used. If the commands use more memory than requested, the job is killed."
+            "help": "Total memory for the job, over all nodes. If empty, Drona requests memory in proportion to the cores used. If the commands use more memory than requested, the job is killed."
           },
           "Walltime": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
-            "help": "OPTIONAL: time the whole job needs (default 2 hours). If the job runs out of time, rerun the workflow: tamulauncher skips the commands that already finished."
+            "help": "Time the whole job needs (default 2 hours). If the job runs out of time, rerun the workflow: tamulauncher skips the commands that already finished."
           }
         }
       },
@@ -117,7 +118,8 @@
     "layout": {
       "preset": "card",
       "title": "MONITORING OPTIONS",
-      "dot": false
+      "dot": false,
+      "summary": "CPU $drona_cpu_monitor · GPU $drona_gpu_monitor"
     }
   }
 }
