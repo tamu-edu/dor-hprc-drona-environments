@@ -4,5 +4,5 @@
   "DRIVER": "!retrieve_driver_contents($drona_create_manage_mode, $drona_cancel_jobs)",
   "MANAGE": "!retrieve_workflow_actions($drona_create_manage_mode, $drona_delete_workflow, $drona_delete_files, $drona_create_manage_allworkflows, $drona_job_dir)",
   "setupEnv": "!setup_python_env($versionSelect, $pythonVersionDropdown, $createEnvName, $currentEnvDropdown, $sharedEnvDropdown)",
-  "fmainscript": "$mainscript"
+  "fmainscript": "!python_main_script($mainscript)"
 }
