@@ -1,11 +1,11 @@
 {
   "workflowCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "WORKFLOW OPTIONS",
+    "title": "WORKFLOW",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "WORKFLOW OPTIONS",
+      "title": "WORKFLOW",
       "dot": false
     },
     "elements": {
@@ -28,12 +28,19 @@
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_import_upload.json#/drona_ImportUpload/elements/drona_fileUploader"
           }
         }
+      },
+      "scriptNote": {
+        "type": "staticText",
+        "allowHtml": true,
+        "name": "scriptNote",
+        "label": "",
+        "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">YOUR COMMANDS</span> <span style=\"color:#64748b\">Insert commands from a file, or leave it empty and add your commands to the job script in the preview, before you run.</span></div>"
       }
     }
   },
   "slurmCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "SLURM OPTIONS",
+    "title": "RESOURCES",
     "default_state": "expanded",
     "elements": {
       "drona_ContainerTasks": {
@@ -51,17 +58,19 @@
     },
     "layout": {
       "preset": "card",
-      "title": "SLURM OPTIONS",
-      "dot": false
+      "title": "RESOURCES",
+      "dot": false,
+      "summary": "tasks $drona_tasks · CPUs per task $drona_cpus · nodes $drona_nodes · accelerator $drona_numgpu × $drona_gpu · memory $drona_memory · run time $drona_walltime · account $drona_account · reservation $drona_reservation · extra $drona_extra_slurm"
     }
   },
   "monitoringCollapse": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse",
-    "title": "MONITORING OPTIONS",
+    "title": "MONITORING",
     "layout": {
       "preset": "card",
-      "title": "MONITORING OPTIONS",
-      "dot": false
+      "title": "MONITORING",
+      "dot": false,
+      "summary": "CPU $drona_cpu_monitor · GPU $drona_gpu_monitor"
     }
   }
 }

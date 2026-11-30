@@ -28,7 +28,7 @@
     "version": "3.1.0",
     "author": "Marinus Pennings",
     "last_updated": "2026-11-03",
-    "requires_drona": ">=2.0"
+    "requires_drona": ">=2.1"
   },
   "Abaqus": {
     "name": "Abaqus",
