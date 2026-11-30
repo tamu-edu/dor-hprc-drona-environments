@@ -279,7 +279,7 @@
                 "type": "picker",
                 "label": "Database directory",
                 "name": "datadir",
-                "help": "OPTIONAL: AlphaFold 2 genetic databases and parameters. Default: /scratch/data/bio/alphafold/2.3.2",
+                "help": "AlphaFold 2 genetic databases and parameters. Default: /scratch/data/bio/alphafold/2.3.2",
                 "localLabel": "select",
                 "default": "/scratch/data/bio/alphafold/2.3.2",
                 "defaultPaths": {
@@ -314,8 +314,8 @@
         "elements": {
           "Walltime": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
-            "label": "Walltime: CPU stage",
-            "help": "OPTIONAL: time the CPU part (MSA and template search) will need; for reduced_dbs, the whole run. If the job exceeds it, it is killed and intermediate results may be lost, so be conservative. Default: 2 days."
+            "label": "Run time: CPU stage",
+            "help": "Time the CPU part (MSA and template search) will need; for reduced_dbs, the whole run. If the job exceeds it, it is killed and intermediate results may be lost, so be conservative. Default: 2 days."
           },
           "cpu_stage_cores": {
             "type": "number",
@@ -348,8 +348,8 @@
           },
           "Walltimegpu": {
             "type": "time",
-            "label": "Walltime: GPU stage",
-            "help": "OPTIONAL: time the GPU part (structure prediction) will need. If the job exceeds it, it is killed and intermediate results may be lost, so be conservative. Default: 1 day.",
+            "label": "Run time: GPU stage",
+            "help": "Time the GPU part (structure prediction) will need. If the job exceeds it, it is killed and intermediate results may be lost, so be conservative. Default: 1 day.",
             "name": "walltimegpu",
             "condition": "alphafoldversion.alphafold3 || !dbpreset.reduced_dbs",
             "value": ""
@@ -403,7 +403,7 @@
         "elements": {
           "extraText": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_extraText",
-            "help": "OPTIONAL: extra Slurm parameters (advanced), added to every job of the pipeline."
+            "help": "Extra Slurm parameters (advanced), added to every job of the pipeline."
           }
         }
       }

@@ -209,7 +209,7 @@
           "rerun_walltime": {
             "type": "time",
             "name": "rerun_walltime",
-            "label": "Walltime",
+            "label": "Run time",
             "value": "",
             "help": "Leave empty to keep the previous walltime. Increase it after a TIMEOUT."
           },
@@ -260,6 +260,7 @@
             "type": "checkbox",
             "style": "button",
             "name": "rerun_enable",
+            "resetAfterSubmit": true,
             "label": "Re-run GPU stage",
             "value": "yes",
             "compact": true,
@@ -308,6 +309,7 @@
             "type": "checkbox",
             "style": "button",
             "name": "bundle_create",
+            "resetAfterSubmit": true,
             "label": "Create bundle",
             "value": "yes",
             "compact": true,
@@ -357,6 +359,7 @@
             "type": "checkbox",
             "style": "button",
             "name": "cleanup_enable",
+            "resetAfterSubmit": true,
             "label": "Remove intermediate files",
             "value": "yes",
             "compact": true,
