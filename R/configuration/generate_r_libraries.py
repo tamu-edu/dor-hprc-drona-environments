@@ -28,10 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def clustername():
-    try:
-        return subprocess.run(["/sw/local/bin/clustername"], capture_output=True, text=True).stdout.strip()
-    except OSError:
-        return ""
+    """$DRONA_CLUSTER (Drona's config.yml cluster_name), lowercased; "" when not set."""
+    return os.environ.get("DRONA_CLUSTER", "").strip().lower()
 
 
 def library_dirs(modules, timeout):
@@ -58,7 +56,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("-d", "--dir", default=os.path.join(HERE, "..", "module_versions"),
                         help="module_versions directory (default: ../module_versions)")
-    parser.add_argument("--cluster", default=None, help="cluster name (default: output of clustername)")
+    parser.add_argument("--cluster", default=None, help="cluster name, as cluster_name in Drona's config.yml (default: $DRONA_CLUSTER)")
     parser.add_argument("--timeout", type=int, default=300, help="seconds allowed per module load (default 300)")
     args = parser.parse_args()
 

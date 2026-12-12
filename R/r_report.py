@@ -25,15 +25,15 @@ e = html.escape
 STYLE = """
 <style>
 #dc-r-report { --t:#1e293b; --m:#64748b; --b:#e2e8f0; --d:#f1f5f9; color:var(--t);
-  font-family:'Inter',system-ui,sans-serif; font-size:13px; width:100%; box-sizing:border-box; }
-#dc-r-report h4 { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--m);
+  font-family:var(--drona-font-sans, system-ui, sans-serif); font-size:var(--drona-text-data, 13px); width:100%; box-sizing:border-box; }
+#dc-r-report h4 { font-size:var(--drona-text-caption, 12px); text-transform:uppercase; letter-spacing:.04em; color:var(--m);
   margin:14px 0 6px; font-weight:600; }
 #dc-r-report h4:first-child { margin-top:0; }
 #dc-r-report table { width:100%; border-collapse:collapse; }
-#dc-r-report th { text-align:left; font-size:11px; color:var(--m); font-weight:600; padding:4px 6px; }
+#dc-r-report th { text-align:left; font-size:var(--drona-text-caption, 12px); color:var(--m); font-weight:600; padding:4px 6px; }
 #dc-r-report td { padding:4px 6px; border-top:1px solid var(--d); vertical-align:top; }
-#dc-r-report .mono { font-family:'JetBrains Mono',monospace; font-size:12px; }
-#dc-r-report pre { font-family:'JetBrains Mono',monospace; font-size:12px; background:var(--d); padding:6px 8px;
+#dc-r-report .mono { font-family:var(--drona-font-mono, monospace); font-size:var(--drona-text-caption, 12px); }
+#dc-r-report pre { font-family:var(--drona-font-mono, monospace); font-size:var(--drona-text-caption, 12px); background:var(--d); padding:6px 8px;
   border-radius:6px; margin:4px 0 0; white-space:pre-wrap; word-break:break-word; }
 #dc-r-report .hint { padding:6px 9px; border-left:3px solid; margin:5px 0; border-radius:0 6px 6px 0; }
 #dc-r-report .hint.warn { border-color:#f59e0b; background:#fffbeb; }
@@ -41,7 +41,7 @@ STYLE = """
 #dc-r-report .hint.info { border-color:#94a3b8; background:#f8fafc; }
 #dc-r-report .hint b { font-weight:600; }
 #dc-r-report .ok { color:#047857; }
-#dc-r-report .muted { color:var(--m); font-size:11px; }
+#dc-r-report .muted { color:var(--m); font-size:var(--drona-text-caption, 12px); }
 </style>
 """
 
@@ -171,7 +171,7 @@ QUOTE = "[‘’'\"]"
 CHECKS = [
     # (regex, level, title, explanation); groups go into the title with %s
     (r"there is no package called %s([^‘’'\"]+)%s" % (QUOTE, QUOTE), "bad", "Missing R package: %s",
-     "Install it for this R version (start R with the same R_tamu module and run install.packages(\"%s\")), "
+     "Install it for this R version (start R with the same R module and run install.packages(\"%s\")), "
      "or add the directory that has it under <i>Additional R_LIBS_USER paths</i>."),
     (r"unable to load shared object %s([^‘’'\"]+)%s" % (QUOTE, QUOTE), "bad", "A package could not be loaded: %s",
      "It was most likely installed with a different R version or toolchain. Reinstall it with the R version "
