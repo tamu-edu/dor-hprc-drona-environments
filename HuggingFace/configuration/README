@@ -1,0 +1,92 @@
+Site setup of the HuggingFace environment (admin task, once per cluster and after software changes)
+
+1. Create the shared Python environments   (below)
+2. Write the site file:  ./generate_hf_site.py
+3. Test as a normal user
+
+Why shared: without them every user has to make their own, about 30,000-40,000 files and 6-9 GB each.
+
+
+1. SHARED PYTHON ENVIRONMENTS
+-----------------------------
+One per kind of GPU, because PyTorch is built for NVIDIA or for Intel GPUs. The exact, tested versions are in
+requirements-nvidia.txt and requirements-pvc.txt here.
+
+                 NVIDIA                              Intel GPU Max (PVC)
+  modules        GCCcore/13.3.0 Python/3.12.3        GCCcore/14.3.0 Python/3.13.5
+  torch          2.8.0+cu126                         2.12.1+xpu
+  transformers   4.57.6                              4.57.6
+  datasets       5.0.1                               5.0.1
+  accelerate     1.16.0                              1.16.0
+  peft (LoRA)    0.22.0                              0.22.0
+  4-bit (QLoRA)  bitsandbytes 0.50.2                 not used on PVC
+  W&B logging    wandb 0.31.3                        not installed (not tested)
+  size           6.4 GB, 40,000 files                8.5 GB, 32,000 files
+
+Build them on a node with internet access, as the owner of the shared software. ROOT is the folder given to
+generate_hf_site.py --root; it looks for environments up to two levels deep. On ACES:
+
+    ROOT=/sw/hprc/sw/Python/virtualenvs
+    HERE=<this folder>
+    umask 022                                  # readable for everyone
+    export PYTHONNOUSERSITE=1                  # nothing from your own ~/.local
+
+  NVIDIA:
+    module purge; module load GCCcore/13.3.0 Python/3.12.3        # and WebProxy on a compute node
+    python3 -m venv $ROOT/3.12.3/hf-nvidia
+    source $ROOT/3.12.3/hf-nvidia/bin/activate
+    pip install --no-cache-dir --only-binary=:all: -r $HERE/requirements-nvidia.txt
+    pip check
+    deactivate
+
+  PVC:
+    module purge; module load GCCcore/14.3.0 Python/3.13.5
+    python3 -m venv $ROOT/3.13.5/hf-pvc
+    source $ROOT/3.13.5/hf-pvc/bin/activate
+    pip install --no-cache-dir --only-binary=:all: -r $HERE/requirements-pvc.txt
+    pip check
+    deactivate
+
+Good to know
+  - Make an environment in its final place: it does not work after moving or renaming.
+  - Keep the "+cu126" and "+xpu" in the torch versions. Drona reads from them which GPUs an environment is for.
+  - Users must not need write access. Model and dataset caches go to each user's scratch.
+  - Update: make a new environment next to the old one, test it, run generate_hf_site.py, and remove the old one later.
+    Running jobs, and Rerun of earlier workflows, still use the old path.
+
+Check each on a GPU node of its kind, in a job:
+
+    source $ROOT/3.12.3/hf-nvidia/bin/activate          # after loading its modules
+    python -c "import torch, transformers, datasets, accelerate, peft, bitsandbytes; print(torch.__version__, torch.cuda.is_available())"
+
+    source $ROOT/3.13.5/hf-pvc/bin/activate
+    python -c "import torch, transformers, datasets, accelerate, peft; print(torch.__version__, torch.xpu.is_available())"
+
+Both must end with True.
+
+
+2. SITE FILE
+------------
+    ./generate_hf_site.py --cluster <name> --root <ROOT> --xpu-types pvc
+
+writes ../site/<cluster>.json: the shared environments with Hugging Face libraries for the form's Software list, with
+their package versions (Generate checks them per workflow). Add -n to see the result without writing it. Leave out
+--xpu-types on a cluster without Intel GPUs. Optional --hf-home sets the jobs' default cache folder (default
+$SCRATCH/.cache/huggingface). Later runs need only --cluster.
+
+Added by hand, and kept by later runs: "exclude_nodes", "ipu", "restricted_models", "login_download_gb", "hf_downloads".
+site_config.py describes them. Site files are site data: never commit them.
+
+Restricted models (Texas sites): ./refresh_restricted_models.py --cluster <name> compares "restricted_models" with the
+published THECB list and the Hugging Face Hub and reports what needs a decision. It changes nothing without --write,
+and then saves only the decisions given as options (see --help and the top of the script). Run it now and then.
+It finds organisations by company name only: one with an unrelated name (Alibaba's Qwen) has to be added by hand.
+
+IPU needs no shared environment: the first IPU run of a user installs the software on the IPU node's own disk.
+
+
+3. TEST
+-------
+As a user without Python environments of their own: the Software list on the page Fine-tune must show both, marked
+"(for NVIDIA GPUs)" and "(for Intel GPUs)", without "lacks ...". Then run one small fine-tune on each kind of GPU
+(SmolLM2-360M-Instruct, tatsu-lab/alpaca, 1000 samples: a few minutes).

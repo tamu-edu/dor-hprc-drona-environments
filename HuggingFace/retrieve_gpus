@@ -1,0 +1,19 @@
+#!/bin/bash
+# Accelerator dropdown of the HuggingFace environment: the cluster's GPU types from the shared
+# drona_slurm_gpu_types.sh (Drona site file; see "Site files" in the installation docs), plus
+# Graphcore IPU for Run a model (MODE) on a cluster whose env site file has "ipu".
+# "any": any NVIDIA GPU type (the cluster profile requests an untyped GPU in the gpu partition).
+shared="$DRONA_RUNTIME_DIR/schedulers/slurm/retrievers/drona_slurm_gpu_types.sh"
+gpus=$(ANY_LABEL="Any NVIDIA GPU" VENDORS="nvidia,intel" NONE_LAST=yes "$shared") || exit 1
+ipu=no
+if [[ "$MODE" == "inference" ]] && (cd "$(dirname "$0")" && python3 -c 'import sys, site_config; sys.exit(not site_config.ipu_site())'); then
+    ipu=yes
+fi
+# IPU goes just before the no-GPU option (last)
+python3 -c '
+import json, sys
+options = json.loads(sys.argv[1])
+if sys.argv[2] == "yes":
+    options.insert(len(options) - 1, {"value": "ipu", "label": "Graphcore IPU (small models, no queue)"})
+print(json.dumps(options))
+' "$gpus" "$ipu"
