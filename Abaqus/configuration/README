@@ -8,10 +8,12 @@ reads the file; it never runs "module spider".
 Build or refresh it on each cluster where the environment is offered, and again after
 an ABAQUS version is installed or removed there:
 
-  ./generate_module_versions.py ABAQUS
+  <drona>/runtime_support/configuration/generate_module_versions.py ABAQUS -o ../module_versions
 
-Without a file for a cluster the dropdown says "Not configured on this cluster".
-generate_module_versions.py is the same script as in the R environment.
+(run from this directory; <drona> is the Drona installation). The script is shared by all
+environments, see runtime_support/configuration/README.md. The dropdown reads the file through
+the shared drona_module_versions.sh retriever. Without a file for a cluster the dropdown says
+"Not configured on this cluster".
 
 Compiler for user subroutines (optional)
 ----------------------------------------
