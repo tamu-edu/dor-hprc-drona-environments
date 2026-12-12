@@ -17,7 +17,7 @@ def retrieve_driver_contents(mode, cancel_jobs=""):
         return 'echo "No workflow mode selected: choose Create or Manage." >&2\nexit 1\n'
     elif mode == "create":
         file_path = base / "drivers/driver-create.sh"
-        drona_add_additional_file("jobscripts/python-job.slurm", "Job Script")
+        drona_add_additional_file("jobscripts/python-job.slurm", "Job Script", preview_order=1)
     else:
         file_path = base / "drivers/driver-manage.sh"
 

@@ -12,11 +12,13 @@ module load WebProxy
 [setupEnv]
 
 [GPU_MONITOR_START]
+[PVC_MONITOR_START]
 [CPU_MONITOR_START]
 
 python3 [fmainscript]
 DRONA_EXIT=$?
 
 [GPU_MONITOR_STOP]
+[PVC_MONITOR_STOP]
 [CPU_MONITOR_STOP]
 exit $DRONA_EXIT
