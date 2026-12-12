@@ -297,8 +297,8 @@ def retrieve_driver_contents(mode, cancel_jobs=""):
         # create, or the mode not chosen yet
         file_path = base / "drivers" / "driver-create.sh"
         if mode == "create":
-            drona_add_additional_file("jobscripts/lightning-job.slurm", "Job Script")
-            drona_add_additional_file("jobscripts/env.sh", "env.sh")
+            drona_add_additional_file("jobscripts/lightning-job.slurm", "Job Script", preview_order=1)
+            drona_add_additional_file("jobscripts/env.sh", "env.sh", preview_order=2)
     with open(file_path, "r", encoding="utf-8") as file:
         return file.read()
 
@@ -1105,8 +1105,8 @@ if [ -d "$TB_LOGDIR" ] || mkdir -p "$TB_LOGDIR"; then
     (
         srun --ntasks=1 --nodes=1 --cpus-per-task=1 --overlap bash -c '
             source /etc/profile
-            if [ -f /sw/lmod/lmod/init/bash ]; then
-                source /sw/lmod/lmod/init/bash
+            if [ -n "$LMOD_PKG" ] && [ -f "$LMOD_PKG/init/bash" ]; then
+                source "$LMOD_PKG/init/bash"
             elif [ -f /usr/share/lmod/lmod/init/bash ]; then
                 source /usr/share/lmod/lmod/init/bash
             fi

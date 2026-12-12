@@ -83,11 +83,6 @@ def clean_env_val(val):
         val = val[1:-1].strip()
     return val
 
-def get_slurm_cmd(cmd):
-    path = f"/sw/local/bin/{cmd}"
-    if os.path.exists(path):
-        return path
-    return cmd
 
 def get_train_slurm_directives(train_job_id, job_dir):
     """Reuse partition/account from the training job so tb-session sbatch succeeds."""
@@ -99,7 +94,7 @@ def get_train_slurm_directives(train_job_id, job_dir):
     if train_job_id:
         try:
             res = subprocess.run(
-                [get_slurm_cmd("squeue"), "-j", train_job_id, "-h", "-o", "%P|%a"],
+                ["squeue", "-j", train_job_id, "-h", "-o", "%P|%a"],
                 capture_output=True,
                 text=True,
             )
@@ -115,7 +110,7 @@ def get_train_slurm_directives(train_job_id, job_dir):
         if not partition or not account:
             try:
                 res = subprocess.run(
-                    [get_slurm_cmd("sacct"), "-j", train_job_id, "-X", "-n", "-P", "--format=Partition,Account"],
+                    ["sacct", "-j", train_job_id, "-X", "-n", "-P", "--format=Partition,Account"],
                     capture_output=True,
                     text=True,
                 )
@@ -269,7 +264,7 @@ separate_node = tb_host
 
 if tb_job_id:
     try:
-        res = subprocess.run([get_slurm_cmd("squeue"), "-j", tb_job_id, "-h", "-o", "%T|%N"], capture_output=True, text=True)
+        res = subprocess.run(["squeue", "-j", tb_job_id, "-h", "-o", "%T|%N"], capture_output=True, text=True)
         if res.returncode == 0 and res.stdout.strip():
             parts = res.stdout.strip().split('|')
             if len(parts) >= 2:
@@ -316,7 +311,7 @@ if not train_job_id:
 
 if train_job_id:
     try:
-        res = subprocess.run([get_slurm_cmd("squeue"), "-j", train_job_id, "-h", "-o", "%T|%N"], capture_output=True, text=True)
+        res = subprocess.run(["squeue", "-j", train_job_id, "-h", "-o", "%T|%N"], capture_output=True, text=True)
         if res.returncode == 0 and res.stdout.strip():
             parts = res.stdout.strip().split('|')
             if len(parts) >= 2:
@@ -328,7 +323,7 @@ if train_job_id:
                     is_train_job_active = True
         if not is_train_job_active:
             # Fallback to sacct to find train_node if main job is finished but we just need its node (for default node lookup)
-            res = subprocess.run([get_slurm_cmd("sacct"), "-j", train_job_id, "--noheader", "--format=JobID,NodeList,Submit", "--parsable2"], capture_output=True, text=True)
+            res = subprocess.run(["sacct", "-j", train_job_id, "--noheader", "--format=JobID,NodeList,Submit", "--parsable2"], capture_output=True, text=True)
             if res.returncode == 0:
                 ref_path = jobids_file if os.path.isfile(jobids_file) else job_dir
                 ref_time = os.path.getmtime(ref_path) if os.path.exists(ref_path) else None
@@ -416,7 +411,7 @@ if tb_stop_trigger:
             # If a separate TensorBoard job exists, cancel it too
             if tb_job_id:
                 try:
-                    subprocess.run([get_slurm_cmd("scancel"), tb_job_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.run(["scancel", tb_job_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 except Exception:
                     pass
 
@@ -494,7 +489,7 @@ if tb_start_trigger:
         # Cancel any previously running TensorBoard job to avoid leaking resources
         if tb_job_id:
             try:
-                subprocess.run([get_slurm_cmd("scancel"), tb_job_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                subprocess.run(["scancel", tb_job_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except Exception:
                 pass
             tb_last_active_file = os.path.join(job_dir, "tb_last_active.txt")
@@ -528,8 +523,8 @@ if tb_start_trigger:
 #SBATCH --cpus-per-task=1
 {slurm_directives_block}
 source /etc/profile
-if [ -f /sw/lmod/lmod/init/bash ]; then
-    source /sw/lmod/lmod/init/bash
+if [ -n "$LMOD_PKG" ] && [ -f "$LMOD_PKG/init/bash" ]; then
+    source "$LMOD_PKG/init/bash"
 elif [ -f /usr/share/lmod/lmod/init/bash ]; then
     source /usr/share/lmod/lmod/init/bash
 fi
@@ -649,7 +644,7 @@ wait $TB_PID
         new_job_id = None
         submit_error = None
         try:
-            res = subprocess.run([get_slurm_cmd("sbatch"), tb_job_sh], cwd=job_dir, capture_output=True, text=True)
+            res = subprocess.run(["sbatch", tb_job_sh], cwd=job_dir, capture_output=True, text=True)
             if res.returncode == 0:
                 import re
                 match = re.search(r"Submitted batch job (\d+)", res.stdout)
@@ -745,7 +740,7 @@ tb_job_end_time_str = None
 if is_tb_job_active and tb_job_id:
     try:
         # Query start time (%S) and end time (%e) from squeue
-        res_time = subprocess.run([get_slurm_cmd("squeue"), "-j", tb_job_id, "-h", "-o", "%S|%e"], capture_output=True, text=True)
+        res_time = subprocess.run(["squeue", "-j", tb_job_id, "-h", "-o", "%S|%e"], capture_output=True, text=True)
         if res_time.returncode == 0 and res_time.stdout.strip():
             parts = res_time.stdout.strip().split('|')
             if len(parts) >= 2:
@@ -942,7 +937,7 @@ if custom_logdir:
 tb_logdir_panel_html = f"""
   <div class="tb-logdir-panel" style="margin-bottom: 16px; padding: 12px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
     <div style="font-size: 0.85em; font-weight: 600; color: #475569; margin-bottom: 4px;">Log Directory Address</div>
-    <div style="font-family: monospace; font-size: 0.9em; word-break: break-all; color: #0f172a; background: #fff; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px; margin-bottom: 8px;">{html.escape(logdir)}</div>
+    <div style="font-family:var(--drona-font-mono, monospace); font-size: 0.9em; word-break: break-all; color: #0f172a; background: #fff; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px; margin-bottom: 8px;">{html.escape(logdir)}</div>
     <div style="display: flex; gap: 8px; align-items: center;">
       <button type="button" class="tb-btn-secondary" style="padding: 6px 12px; font-size: 0.82em; background-color: #003c71;" onclick="var input = document.querySelector('input[name=\\'tbLogDir\\']'); if (input) {{ var container = input.closest('.form-group') || input.closest('.form-row') || input.closest('[class*=\\'rowContainer\\']') || input.parentElement; var btn = container ? container.querySelector('button') : null; if (btn) btn.click(); }}">Change Directory</button>
       {reset_btn_html}
@@ -952,13 +947,9 @@ tb_logdir_panel_html = f"""
 
 print(f"""
 <style>
+  /* The Drona card around this element draws the frame and the TENSORBOARD title */
   .tb-container {{
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 18px;
-    margin-top: 15px;
+    font-family:var(--drona-font-sans, system-ui, sans-serif);
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
@@ -1008,7 +999,7 @@ print(f"""
     color: #f1f5f9;
     border-radius: 6px;
     padding: 10px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family:var(--drona-font-mono, monospace);
     font-size: 0.85em;
     line-height: 1.45;
     word-break: break-all;
@@ -1159,7 +1150,7 @@ print(f"""
     border: 1px solid #e2e8f0;
     border-radius: 6px;
     padding: 8px 12px;
-    font-family: monospace;
+    font-family:var(--drona-font-mono, monospace);
     margin-top: 5px;
     margin-bottom: 10px;
     width: 100%;
@@ -1175,7 +1166,7 @@ print(f"""
     text-decoration: underline;
   }}
   .tb-ui-wrapper {{
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family:var(--drona-font-sans, system-ui, sans-serif);
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
@@ -1228,7 +1219,6 @@ print(f"""
 <div class="tb-launch-wrapper">
 
 <div class="tb-container">
-  <div class="tb-header">TensorBoard Monitoring</div>
   
   {tb_logdir_panel_html}
   {tb_steps_html}

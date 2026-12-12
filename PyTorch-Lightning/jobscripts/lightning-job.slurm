@@ -13,6 +13,8 @@ source ./env.sh   # modules for this workflow (also for interactive runs)
 
 # one training process per task (per GPU); Lightning reads the ranks from Slurm
 srun --cpus-per-task=$SLURM_CPUS_PER_TASK python3 train.py --config config.yaml
+DRONA_EXIT=$?
 
 [GPU_MONITOR_STOP]
 [CPU_MONITOR_STOP]
+exit $DRONA_EXIT

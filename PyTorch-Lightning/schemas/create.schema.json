@@ -1169,7 +1169,8 @@
             "label": "Accelerator",
             "help": "Only select an accelerator if your job will utilize them. You might need to setup the environment for the accelerator you selected in the job script.",
             "name": "drona_gpu",
-            "retriever": "retrieve_gpus",
+            "retriever": "drona_slurm_gpu_types.sh",
+            "retrieverParams": { "VENDORS": "nvidia", "NONE_LAST": "yes" },
             "hideWhenSingle": true,
             "autoSelect": "first"
           },
@@ -1230,7 +1231,7 @@
     "layout": {
       "preset": "card",
       "title": "MONITORING",
-      "summary": "CPU $drona_cpu_monitor · GPU $drona_gpu_monitor · TensorBoard $tbEnable"
+      "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s · TensorBoard $tbEnable"
     },
     "elements": {
       "drona_monitoringRow": {
