@@ -5,9 +5,6 @@
   "hidden_status_check": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_selected_job_status_check"
   },
-  "hidden_workflow_status_check": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_workflow_status_check"
-  },
   "hidden_jobdir_path": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir.json#/drona_hidden_jobdir_path"
   },
@@ -27,137 +24,29 @@
     },
     "retriever": "retriever_scripts/retrieve_af_version.sh"
   },
-  "af_status_hidden": {
-    "type": "hidden",
-    "name": "af_status",
-    "isDynamic": true,
-    "refreshInterval": "30",
-    "condition": "!drona_job_dir.",
-    "retrieverParams": {
-      "LOCATION": "$drona_job_dir",
-      "DRONA_ID": "$drona_create_manage_allworkflows"
-    },
-    "retriever": "retriever_scripts/retrieve_af_slurm_status.sh"
+  "hidden_workflow_status": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_workflow_status_check"
+  },
+  "hidden_workflow_result": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_workflow_result_check"
   },
   "af_rerun_state_hidden": {
     "type": "hidden",
     "name": "af_rerun_state",
     "isDynamic": true,
     "refreshInterval": "60",
-    "refreshWhile": "!af_status.DONE && !af_status.FAILED",
+    "refreshWhile": "!drona_workflow_status.DONE",
     "condition": "!drona_create_manage_allworkflows.",
     "retriever": "retriever_scripts/retrieve_af_rerun_state.sh",
     "retrieverParams": {
       "DRONA_ID": "$drona_create_manage_allworkflows"
     }
   },
-  "workflowActions": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_workflowActions",
-    "layout": {
-      "preset": "card",
-      "title": "WORKFLOW ACTIONS",
-      "dot": false,
-      "collapsed": true
-    }
+  "run_again": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_runAgainBar"
   },
-  "slurmJobsTable": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_jobs_table.json#/drona_slurmJobsTable"
-  },
-  "cancel_jobs": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_jobs_panel.json#/drona_slurmPanel/elements/drona_cancel_jobs",
-    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_workflow_status.DONE",
-    "layout": [
-      {
-        "preset": "card",
-        "title": "Cancel Job"
-      },
-      "inline",
-      {
-        "maxHeight": "220px",
-        "overflowY": "auto"
-      }
-    ]
-  },
-  "workingDirectory": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir_view.json#/drona_workingDirectoryBar"
-  },
-  "af_summary_card": {
-    "type": "staticText",
-    "name": "af_summary",
-    "useLabel": false,
-    "isDynamic": true,
-    "condition": "(af_version.alphafold2 || af_version.alphafold3) && af_status.DONE",
-    "retriever": "retriever_scripts/retrieve_af_summary.sh",
-    "retrieverParams": {
-      "LOCATION": "$drona_job_dir",
-      "DRONA_ID": "$drona_create_manage_allworkflows",
-      "AF_VERSION": "$af_version"
-    },
-    "showRefreshButton": true,
-    "allowHtml": true,
-    "layout": {
-      "preset": "card",
-      "title": "RESULTS SUMMARY",
-      "dot": false
-    }
-  },
-  "af_combined_viewer": {
-    "type": "dynamicViewer",
-    "name": "af_combined_monitor_viewer",
-    "condition": "af_version.alphafold2 && af_status.DONE",
-    "useLabel": false,
-    "retriever": "retriever_scripts/retrieve_af_combined.sh",
-    "retrieverParams": {
-      "LOCATION": "$drona_job_dir"
-    },
-    "value": {
-      "title": "AlphaFold Results",
-      "description": "PAE heatmap, model rankings and 3D structure",
-      "cdnLibraries": [
-        "https://cdn.plot.ly/plotly-2.27.0.min.js",
-        "https://cdn.jsdelivr.net/npm/ngl@2.0.0-dev.37/dist/ngl.js"
-      ],
-      "height": "450px",
-      "initCode": "af_viewer.js"
-    }
-  },
-  "af3_combined_viewer": {
-    "type": "dynamicViewer",
-    "name": "af3_combined_monitor_viewer",
-    "condition": "af_version.alphafold3 && af_status.DONE",
-    "useLabel": false,
-    "retriever": "retriever_scripts/retrieve_af3_combined.sh",
-    "retrieverParams": {
-      "LOCATION": "$drona_job_dir"
-    },
-    "value": {
-      "title": "AlphaFold 3 Results",
-      "description": "PAE heatmap, sample rankings and 3D structure",
-      "cdnLibraries": [
-        "https://cdn.plot.ly/plotly-2.27.0.min.js",
-        "https://cdn.jsdelivr.net/npm/ngl@2.0.0-dev.37/dist/ngl.js"
-      ],
-      "height": "450px",
-      "initCode": "af3_viewer.js"
-    }
-  },
-  "af_pickle_plots_card": {
-    "type": "staticText",
-    "name": "af_pickle_plots",
-    "useLabel": false,
-    "isDynamic": true,
-    "condition": "af_version.alphafold2 && af_status.DONE",
-    "retriever": "retriever_scripts/retrieve_af_pickle_plots.sh",
-    "retrieverParams": {
-      "LOCATION": "$drona_job_dir"
-    },
-    "showRefreshButton": true,
-    "allowHtml": true,
-    "layout": {
-      "preset": "card",
-      "title": "ALPHAPICKLE PLOTS",
-      "dot": false
-    }
+  "slurmPanel": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_jobs_panel.json#/drona_slurmPanel"
   },
   "af_rerun_card": {
     "type": "collapsibleRowContainer",
@@ -168,7 +57,7 @@
       "preset": "card",
       "title": "RE-RUN PREDICTION",
       "compact": true,
-      "summary": "GPU stage only · uses the finished CPU stage output"
+      "summary": "Prediction only · reuses the finished MSA and template search"
     },
     "elements": {
       "rerunNoteRow": {
@@ -182,7 +71,7 @@
             "useLabel": false,
             "allowHtml": true,
             "condition": "af_rerun_state.failed",
-            "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>The GPU stage did not finish. Re-run it on the finished CPU stage output (MSA and templates are not recomputed); change the settings below if needed. The previous job's out/error files are kept.</div>"
+            "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>The prediction did not finish. Re-run it on the finished MSA and template search (they are not recomputed); change the settings below if needed. The previous job's out/error files are kept.</div>"
           },
           "rerunNoteDone": {
             "type": "staticText",
@@ -191,7 +80,7 @@
             "useLabel": false,
             "allowHtml": true,
             "condition": "af_rerun_state.done",
-            "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>The prediction has finished. Re-run it on the same CPU stage output to try to improve it: more <b>seeds</b> (5 samples each, the usual way to improve a low-confidence prediction), more <b>recycles</b> (runs before 2026-11-06 used 3, the default is 10), or other <b>model parameters</b>. The same settings give the same result. The new results go to a new directory; the current ones are kept.</div>"
+            "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>The prediction has finished. Re-run it on the same MSA and template search to try to improve it: more <b>seeds</b> (5 samples each, the usual way to improve a low-confidence prediction), more <b>recycles</b> (runs before 2026-11-06 used 3, the default is 10), or other <b>model parameters</b>. The same settings give the same result. The new results go to a new directory; the current ones are kept.</div>"
           }
         }
       },
@@ -227,7 +116,7 @@
             "label": "Seeds",
             "value": "",
             "condition": "af_version.alphafold3",
-            "help": "Number of random seeds (AlphaFold 3 --num_seeds); each seed gives 5 samples and the best is ranked first. Leave empty to keep the input's seed. Only possible when the input lists one seed."
+            "help": "Number of random seeds (AlphaFold 3 --num_seeds); each seed gives 5 samples and the best is ranked first. Leave empty to keep the previous number of seeds; 1 = no extra seeds (the input's own)."
           }
         }
       },
@@ -270,11 +159,137 @@
       }
     }
   },
+  "af_timeline_row": {
+    "type": "rowContainer",
+    "condition": "af_version.alphafold2 && !drona_workflow_status.",
+    "elements": {
+      "af_timeline": {
+        "type": "staticText",
+        "name": "af_timeline_html",
+        "isDynamic": true,
+        "allowHtml": true,
+        "refreshInterval": "30",
+        "refreshWhile": "!drona_workflow_status.DONE",
+        "retrieverParams": {
+          "LOCATION": "$drona_job_dir",
+          "DRONA_ID": "$drona_create_manage_allworkflows"
+        },
+        "retriever": "retriever_scripts/retrieve_af_timeline.sh"
+      }
+    },
+    "layout": {
+      "preset": "card",
+      "title": "PIPELINE TIMELINE",
+      "dot": false
+    }
+  },
+  "af3_timeline_row": {
+    "type": "rowContainer",
+    "condition": "af_version.alphafold3 && !drona_workflow_status.",
+    "elements": {
+      "af3_timeline": {
+        "type": "staticText",
+        "name": "af3_timeline_html",
+        "isDynamic": true,
+        "allowHtml": true,
+        "refreshInterval": "30",
+        "refreshWhile": "!drona_workflow_status.DONE",
+        "retrieverParams": {
+          "LOCATION": "$drona_job_dir",
+          "DRONA_ID": "$drona_create_manage_allworkflows"
+        },
+        "retriever": "retriever_scripts/retrieve_af3_timeline.sh"
+      }
+    },
+    "layout": {
+      "preset": "card",
+      "title": "PIPELINE TIMELINE",
+      "dot": false
+    }
+  },
+  "af_summary_card": {
+    "type": "staticText",
+    "name": "af_summary",
+    "useLabel": false,
+    "isDynamic": true,
+    "condition": "(af_version.alphafold2 || af_version.alphafold3) && drona_workflow_result.COMPLETED",
+    "retriever": "retriever_scripts/retrieve_af_summary.sh",
+    "retrieverParams": {
+      "LOCATION": "$drona_job_dir",
+      "DRONA_ID": "$drona_create_manage_allworkflows",
+      "AF_VERSION": "$af_version"
+    },
+    "showRefreshButton": true,
+    "allowHtml": true,
+    "layout": {
+      "preset": "card",
+      "title": "RESULTS SUMMARY",
+      "dot": false
+    }
+  },
+  "af_combined_viewer": {
+    "type": "dynamicViewer",
+    "name": "af_combined_monitor_viewer",
+    "condition": "af_version.alphafold2 && drona_workflow_result.COMPLETED",
+    "useLabel": false,
+    "retriever": "retriever_scripts/retrieve_af_combined.sh",
+    "retrieverParams": {
+      "LOCATION": "$drona_job_dir"
+    },
+    "value": {
+      "title": "STRUCTURE VIEWER",
+      "description": "PAE heatmap, model rankings and 3D structure",
+      "cdnLibraries": [
+        "https://cdn.plot.ly/plotly-2.27.0.min.js",
+        "https://cdn.jsdelivr.net/npm/ngl@2.0.0-dev.37/dist/ngl.js"
+      ],
+      "height": "450px",
+      "initCode": "af_viewer.js"
+    }
+  },
+  "af3_combined_viewer": {
+    "type": "dynamicViewer",
+    "name": "af3_combined_monitor_viewer",
+    "condition": "af_version.alphafold3 && drona_workflow_result.COMPLETED",
+    "useLabel": false,
+    "retriever": "retriever_scripts/retrieve_af3_combined.sh",
+    "retrieverParams": {
+      "LOCATION": "$drona_job_dir"
+    },
+    "value": {
+      "title": "STRUCTURE VIEWER",
+      "description": "PAE heatmap, sample rankings and 3D structure",
+      "cdnLibraries": [
+        "https://cdn.plot.ly/plotly-2.27.0.min.js",
+        "https://cdn.jsdelivr.net/npm/ngl@2.0.0-dev.37/dist/ngl.js"
+      ],
+      "height": "450px",
+      "initCode": "af3_viewer.js"
+    }
+  },
+  "af_pickle_plots_card": {
+    "type": "staticText",
+    "name": "af_pickle_plots",
+    "useLabel": false,
+    "isDynamic": true,
+    "condition": "af_version.alphafold2 && drona_workflow_result.COMPLETED",
+    "retriever": "retriever_scripts/retrieve_af_pickle_plots.sh",
+    "retrieverParams": {
+      "LOCATION": "$drona_job_dir"
+    },
+    "showRefreshButton": true,
+    "allowHtml": true,
+    "layout": {
+      "preset": "card",
+      "title": "ALPHAPICKLE PLOTS",
+      "dot": false
+    }
+  },
   "af_download_card": {
     "type": "collapsibleRowContainer",
     "title": "DOWNLOAD RESULTS",
     "default_state": "expanded",
-    "condition": "(af_version.alphafold2 || af_version.alphafold3) && af_status.DONE",
+    "condition": "(af_version.alphafold2 || af_version.alphafold3) && drona_workflow_result.COMPLETED",
     "layout": {
       "preset": "card",
       "title": "DOWNLOAD RESULTS",
@@ -323,13 +338,14 @@
     "type": "collapsibleRowContainer",
     "title": "FREE UP SPACE",
     "default_state": "collapsed",
-    "condition": "(af_version.alphafold2 || af_version.alphafold3) && af_status.DONE",
+    "condition": "(af_version.alphafold2 || af_version.alphafold3) && drona_workflow_result.COMPLETED",
     "layout": {
       "preset": "card",
       "title": "FREE UP SPACE",
       "dot": false,
       "compact": true,
-      "summary": "remove large intermediate files"
+      "summary": "remove large intermediate files",
+      "tone": "danger"
     },
     "elements": {
       "cleanupInfoRow": {
@@ -369,70 +385,35 @@
       }
     }
   },
-  "af_timeline_row": {
-    "type": "rowContainer",
-    "label": "Pipeline Timeline",
-    "condition": "af_version.alphafold2 && !af_status.",
-    "elements": {
-      "af_timeline": {
-        "type": "staticText",
-        "name": "af_timeline_html",
-        "isDynamic": true,
-        "allowHtml": true,
-        "refreshInterval": "30",
-        "refreshWhile": "!af_status.DONE && !af_status.FAILED",
-        "retrieverParams": {
-          "LOCATION": "$drona_job_dir",
-          "DRONA_ID": "$drona_create_manage_allworkflows"
-        },
-        "retriever": "retriever_scripts/retrieve_af_timeline.sh"
-      }
-    }
-  },
-  "af3_timeline_row": {
-    "type": "rowContainer",
-    "label": "Pipeline Timeline",
-    "condition": "af_version.alphafold3 && !af_status.",
-    "elements": {
-      "af3_timeline": {
-        "type": "staticText",
-        "name": "af3_timeline_html",
-        "isDynamic": true,
-        "allowHtml": true,
-        "refreshInterval": "30",
-        "refreshWhile": "!af_status.DONE && !af_status.FAILED",
-        "retrieverParams": {
-          "LOCATION": "$drona_job_dir",
-          "DRONA_ID": "$drona_create_manage_allworkflows"
-        },
-        "retriever": "retriever_scripts/retrieve_af3_timeline.sh"
-      }
-    }
-  },
-  "job_container": {
-    "type": "container",
+  "job_scope": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_scopes.json#/drona_job_scope",
     "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
-    "layout": {
-      "preset": "bar",
-      "title": "Stage:"
-    },
-    "elements": {
-      "drona_job_scope": {
-        "$ref": "$DRONA_RUNTIME_DIR/forms/drona_scopes.json#/drona_job_scope"
+    "hideWhenSingle": "hide",
+    "layout": [
+      {
+        "preset": "bar",
+        "title": "Stage:"
       }
-    }
+    ],
+    "autoSelect": "active"
+  },
+  "job_pending": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_pending.json#/drona_pending_section"
+  },
+  "job_outcome": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_outcome.json#/drona_outcome_section"
   },
   "job_resources": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_job_resources.json#/drona_job_resources"
   },
   "job_logs": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_logs.json#/drona_logCollapse/elements/drona_log_tabs",
-    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_job_scope.",
-    "layout": {
-      "preset": "card",
-      "title": "Job Logs · Job $drona_job_scope",
-      "dot": false,
-      "collapsed": true
-    }
+    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_job_scope."
+  },
+  "workingDirectory": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir_view.json#/drona_workingDirectoryBar"
+  },
+  "workflowActions": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_workflowActions"
   }
 }

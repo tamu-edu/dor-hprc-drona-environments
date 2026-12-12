@@ -119,8 +119,10 @@ with an override folder outside the env) can replace the loader later. Open poin
 are static in the schema; check whether `defaultPaths` can come from a retriever.
 
 ### 3.3 HPRC-specific pieces still in the env [env + core]
-- `list_accounts` calls HPRC's `list_accounts.py` (same in 11 envs). Proposed shared `drona_list_accounts`
-  in runtime_support (`sacctmgr -nP show assoc user=$USER format=account`, override in config.yml).
+- [done in core, 1e23b51, 2026-12-09] `list_accounts` called HPRC's `list_accounts.py` (same in all envs).
+  Drona now has a shared `drona_list_accounts.sh` (plain `sacctmgr`, this cluster only, default account
+  first; no config.yml override, no SU balance). [done 2026-12-10] env `list_accounts` deleted,
+  requires_drona >=2.3.
 - `retriever_scripts/retrieve_af_combined.sh` hard-codes EasyBuild Python 3.10 + SciPy-bundle paths for the AF3 viewer data;
   breaks when the module tree changes. Use `module load` or plain python3 with NumPy, or rewrite the
   computation without NumPy.

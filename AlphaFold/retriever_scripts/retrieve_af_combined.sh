@@ -2,10 +2,30 @@
 # Combined retriever: PAE/distance matrix + ranked PDB structures + sequence/chain info.
 # Used by the integrated 3D + PAE viewer.
 
-AF_BASE=/sw/eb/sw/Python/3.10.4-GCCcore-11.3.0
-AF_PYTHON="$AF_BASE/bin/python3"
-export LD_LIBRARY_PATH="$AF_BASE/lib:/sw/eb/sw/GCCcore/11.3.0/lib64:/sw/eb/sw/FlexiBLAS/3.2.0-GCC-11.3.0/lib:/sw/eb/sw/OpenBLAS/0.3.20-GCC-11.3.0/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export PYTHONPATH="/sw/eb/sw/SciPy-bundle/2022.05-foss-2022a/lib/python3.10/site-packages${PYTHONPATH:+:$PYTHONPATH}"
+# Python for the viewer: it unpickles AlphaFold's result_model_*.pkl, so it needs Python 3.8+
+# with numpy. Site setting (moves to the env-site config later): a Python installation with
+# numpy, plus the library and package paths it needs outside a module environment. When it is
+# not there (another cluster, or the build was removed), python3 from PATH is used if it qualifies.
+AF_VIEWER_PYTHON_HOME=/sw/eb/sw/Python/3.10.4-GCCcore-11.3.0
+AF_VIEWER_LD_LIBRARY_PATH="$AF_VIEWER_PYTHON_HOME/lib:/sw/eb/sw/GCCcore/11.3.0/lib64:/sw/eb/sw/FlexiBLAS/3.2.0-GCC-11.3.0/lib:/sw/eb/sw/OpenBLAS/0.3.20-GCC-11.3.0/lib"
+AF_VIEWER_PYTHONPATH="/sw/eb/sw/SciPy-bundle/2022.05-foss-2022a/lib/python3.10/site-packages"
+
+viewer_python_ok() {   # $1 = interpreter; true when it is 3.8+ and imports numpy
+    "$1" -c 'import sys, numpy; sys.exit(0 if sys.version_info >= (3, 8) else 1)' >/dev/null 2>&1
+}
+AF_PYTHON=""
+if [ -x "$AF_VIEWER_PYTHON_HOME/bin/python3" ]; then
+    export LD_LIBRARY_PATH="$AF_VIEWER_LD_LIBRARY_PATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export PYTHONPATH="$AF_VIEWER_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}"
+    viewer_python_ok "$AF_VIEWER_PYTHON_HOME/bin/python3" && AF_PYTHON="$AF_VIEWER_PYTHON_HOME/bin/python3"
+fi
+if [ -z "$AF_PYTHON" ] && command -v python3 >/dev/null && viewer_python_ok python3; then
+    AF_PYTHON=python3
+fi
+if [ -z "$AF_PYTHON" ]; then
+    echo '{"error": "The structure viewer needs Python 3.8 or newer with numpy, and none was found on this cluster (see AF_VIEWER_PYTHON_HOME in retriever_scripts/retrieve_af_combined.sh)."}'
+    exit 0
+fi
 
 PYTHONPATH="$(dirname "$(readlink -f "$0")")${PYTHONPATH:+:$PYTHONPATH}" "$AF_PYTHON" << 'PYEOF'
 import os, glob, json, pickle

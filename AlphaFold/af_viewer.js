@@ -64,7 +64,7 @@ function parsePlddtFromPDB(pdb) {
 
 // ── Outer shell ───────────────────────────────────────────────────────────────
 container.style.cssText =
-  'font-family:system-ui,sans-serif;font-size:13px;display:flex;flex-direction:column;' +
+  'font-family:var(--drona-font-sans, system-ui, sans-serif);font-size:var(--drona-text-data, 13px);display:flex;flex-direction:column;' +
   'gap:6px;padding:4px;height:100%;box-sizing:border-box;';
 
 // ── Header badges ─────────────────────────────────────────────────────────────
@@ -72,7 +72,7 @@ const header = document.createElement('div');
 header.style.cssText = 'display:flex;align-items:center;gap:7px;flex-wrap:wrap;flex-shrink:0';
 function badge(lbl, val, bg) {
   const s = document.createElement('span');
-  s.style.cssText = `padding:2px 9px;border-radius:20px;background:${bg};font-size:12px;white-space:nowrap`;
+  s.style.cssText = `padding:2px 9px;border-radius:20px;background:${bg};font-size:var(--drona-text-caption, 12px);white-space:nowrap`;
   s.innerHTML = `<span style="color:#666">${lbl}</span> <strong>${val}</strong>`;
   return s;
 }
@@ -83,7 +83,7 @@ if (iptm != null) header.appendChild(badge('ipTM', iptm.toFixed(3), '#fff0f6'));
 header.appendChild(badge('Residues', n, '#f8f9fa'));
 if (data_type === 'distance_map') {
   const w = document.createElement('span');
-  w.style.cssText = 'font-size:11px;color:#868e96';
+  w.style.cssText = 'font-size:var(--drona-text-caption, 12px);color:#868e96';
   w.textContent = 'ℹ️ No true PAE (monomer preset) — showing expected Cβ distance';
   header.appendChild(w);
 }
@@ -106,7 +106,7 @@ function mkToggleBtn(label, active) {
   b.textContent = label;
   b.dataset.active = active ? '1' : '0';
   b.style.cssText =
-    `padding:3px 12px;font-size:12px;cursor:pointer;border:1px solid #dee2e6;` +
+    `padding:3px 12px;font-size:var(--drona-text-caption, 12px);cursor:pointer;border:1px solid #dee2e6;` +
     `background:${active ? '#0053D6' : '#f8f9fa'};color:${active ? '#fff' : '#333'};` +
     `border-radius:${label === 'PAE' ? '4px 0 0 4px' : (data_type === 'pae' ? '0 4px 4px 0' : '4px')};`;
   return b;
@@ -130,13 +130,13 @@ rightPanel.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:5px;mi
 
 const rightCtrl = document.createElement('div');
 rightCtrl.style.cssText = 'display:flex;align-items:center;gap:8px;flex-shrink:0';
-rightCtrl.innerHTML = '<span style="font-weight:600;font-size:12px;color:#444">3D Structure</span>';
+rightCtrl.innerHTML = '<span style="font-weight:600;font-size:var(--drona-text-caption, 12px);color:#444">3D Structure</span>';
 
 const pdbStore = pdbs || {};
 const availableRanks = Object.keys(pdbStore).sort((a, b) => keyNum(a) - keyNum(b));
 if (availableRanks.length > 1) {
   const rankSel = document.createElement('select');
-  rankSel.style.cssText = 'padding:2px 6px;border:1px solid #ced4da;border-radius:4px;font-size:12px';
+  rankSel.style.cssText = 'padding:2px 6px;border:1px solid #ced4da;border-radius:4px;font-size:var(--drona-text-caption, 12px)';
   for (const rk of availableRanks) {
     const o = document.createElement('option');
     o.value = rk; o.textContent = 'Rank ' + rk.replace('rank_', '');
@@ -154,10 +154,10 @@ nglDiv.style.cssText =
 rightPanel.appendChild(nglDiv);
 
 const nglLegend = document.createElement('div');
-nglLegend.style.cssText = 'display:flex;gap:10px;font-size:11px;flex-wrap:wrap;flex-shrink:0';
+nglLegend.style.cssText = 'display:flex;gap:10px;font-size:var(--drona-text-caption, 12px);flex-wrap:wrap;flex-shrink:0';
 nglLegend.innerHTML = [
   ['#0053D6','>90'], ['#65CBF3','70–90'], ['#FFDB13','50–70'], ['#FF7D45','<50'],
-].map(([c,l]) => `<span><span style="color:${c};font-size:13px">●</span> pLDDT ${l}</span>`).join('');
+].map(([c,l]) => `<span><span style="color:${c};font-size:var(--drona-text-data, 13px)">●</span> pLDDT ${l}</span>`).join('');
 rightPanel.appendChild(nglLegend);
 
 mainRow.appendChild(rightPanel);
@@ -167,7 +167,7 @@ container.appendChild(mainRow);
 const stage = new NGL.Stage(nglDiv, { backgroundColor: 'white' });
 // Load errors go in an overlay, so the NGL canvas survives and the next pick still works
 const nglError = document.createElement('div');
-nglError.style.cssText = 'position:absolute;top:0;left:0;right:0;padding:10px;color:#dc3545;font-size:12px;display:none';
+nglError.style.cssText = 'position:absolute;top:0;left:0;right:0;padding:10px;color:#dc3545;font-size:var(--drona-text-caption, 12px);display:none';
 nglDiv.appendChild(nglError);
 function showNglError(msg) { nglError.textContent = msg; nglError.style.display = msg ? 'block' : 'none'; }
 let baseRep = null, currentComp = null, loadToken = 0;

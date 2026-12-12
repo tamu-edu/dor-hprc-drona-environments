@@ -1,12 +1,13 @@
 import os
 import json
+import re
 import subprocess
 from datetime import date
 from collections import defaultdict
 from pathlib import Path
 
 from drona_utils import drona_add_additional_file, drona_add_mapping, drona_add_message
-from drona_runtime_utils import drona_cluster_name, retrieve_slurm_params
+from drona_runtime_utils import drona_cluster_name, drona_slurm_gpu_types, retrieve_slurm_params
 
 aces_parafold_modules = '''module load GCC/11.3.0  OpenMPI/4.1.4 AlphaFold/2.3.2-CUDA-11.8.0
 module load ParaFold/2.0-CUDA-11.8.0'''
@@ -156,7 +157,8 @@ def _af3_size_hint(tokens, gpu_type):
 
 
 def _cluster_gpu_types():
-    return {g.lower() for g in CLUSTER_GPU_TYPES.get(drona_cluster_name(), set())}
+    # NVIDIA GPU types of this cluster, as in the GPU dropdown (site file, drona_slurm_gpu_types.sh)
+    return {str(t["value"]).lower() for t in drona_slurm_gpu_types() if str(t.get("vendor", "")).lower() == "nvidia"}
 
 def retrieve_modelpreset(modelpreset=""):
     if modelpreset == "":
@@ -168,12 +170,12 @@ def retrieve_modelpreset(modelpreset=""):
 def retrieve_dbpreset(db_preset=""):
     if db_preset == "reduced_dbs":
         drona_add_message("Parafold not available for reduced_dbs yet. Using single Alphafold step","warning")
-        drona_add_additional_file("jobscripts/reduced_dbs.job", "Reduced_dbs")
+        drona_add_additional_file("jobscripts/reduced_dbs.job", "Reduced_dbs", preview_order=1)
         drona_add_mapping("JOBFILES", "reduced_dbs.job")
         drona_add_mapping("message",message_reduced)
     else:
-        drona_add_additional_file("jobscripts/parafold-cpu.job", "parafold-cpu")
-        drona_add_additional_file("jobscripts/parafold-gpu.job", "parafold-gpu")
+        drona_add_additional_file("jobscripts/parafold-cpu.job", "parafold-cpu", preview_order=1)
+        drona_add_additional_file("jobscripts/parafold-gpu.job", "parafold-gpu", preview_order=2)
         # CPU job first; the shared sbatch driver makes the GPU job depend on it
         drona_add_mapping("JOBFILES", "parafold-cpu.job parafold-gpu.job")
         drona_add_mapping("message",message_parafold)
@@ -206,12 +208,6 @@ def set_modules_and_pickle(pickle, outputdir="parafold_output_dir"):
                    "run_AlphaPickle.py -od \"$af_result_dir\"")
     drona_add_mapping("pickle",snippet)
 
-# GPU types AlphaFold can use per cluster (for the AF3 size hint; keep in step with retriever_scripts/retrieve_gpus)
-CLUSTER_GPU_TYPES = {
-    "aces": {"A30", "H100"},
-    "grace": {"T4", "A40", "RTX"},
-    "faster": {"T4", "A10", "A30", "A40"},
-}
 
 
 def _resolve_gpu(gpu):
@@ -221,15 +217,55 @@ def _resolve_gpu(gpu):
     return "any" if gpu in ("", "any", "auto") else gpu
 
 
+# AlphaFast (AF3 with the MSA search on the GPU) per cluster: alphafast/<cluster>.json, written by an admin
+# with configuration/generate_alphafast_site.py (pinned image and databases, recorded in .drona/af_pipeline).
+# Site data, not in git. A cluster without a file has no Fast option.
+ALPHAFAST_SITE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "alphafast")
+
+
+def _alphafast_site():
+    """AlphaFast settings for this cluster ({sif, db, mmseqs_db}), or None."""
+    path = os.path.join(ALPHAFAST_SITE_DIR, (drona_cluster_name() or "").lower() + ".json")
+    try:
+        with open(path) as f:
+            site = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not all(isinstance(site.get(k), str) and site[k] for k in ("sif", "db", "mmseqs_db")):
+        return None
+    return site
+
+
+def _alphafast_mem(default):
+    """Memory for the Fast GPU job: the site file's optional "mem" (e.g. "240G"), else the default.
+    FASTER needs more than 128G: same ~113 GiB peak RSS at 128G and 240G, but at 128G one MMseqs2
+    step ran 19x slower (DB file pages evicted under the cgroup limit; md-files/alphafast-tests/README.md)."""
+    mem = str((_alphafast_site() or {}).get("mem") or "").strip().upper()
+    return mem if re.match(r"^[0-9]+[KMGT]?$", mem) else default
+
+
+def _is_fast(msasearch):
+    return _value(msasearch) == "alphafast"
+
+
 # GPU job resources per pipeline: (cpus per task, memory, walltime field used)
+# alphafast: 2PV7 tests (md-files/alphafast-tests/README.md): A30 8.5 min, H100 10.6 min, peak RSS 51-84 GB
+# (the MMseqs2 search), GPU memory always full (unified memory), so 128G keeps a margin; 16 CPUs for MMseqs2.
+# A cluster's site file can override the Fast memory ("mem", see _alphafast_mem).
 GPU_STAGE = {
     "alphafold3": (8, "64G", "gpu"),
+    "alphafast": (16, "128G", "gpu"),
     "full_dbs": (24, "122G", "gpu"),
     "reduced_dbs": (24, "180G", "cpu"),   # single job: uses the first "Expected time" field
 }
+# Default GPU-stage walltime when the field is empty. Fast: one job of ~10 min for a small input with one
+# seed; 4 h leaves room for large complexes, RNA (searched on the CPU) and several seeds, and starts sooner
+# than a 1-day request.
+GPU_STAGE_DEFAULT_TIME = {"alphafast": "04:00"}
 
 
-def retrieve_af_slurm_params(mode, version, dbpreset, gpu, walltime, gpuwalltime, account, extra, jsoninput=""):
+def retrieve_af_slurm_params(mode, version, dbpreset, gpu, walltime, gpuwalltime, account, extra, jsoninput="",
+                             msasearch=""):
     """Slurm settings for the AlphaFold jobs.
 
     The GPU job (the only job for reduced_dbs) goes through the shared cluster checks
@@ -242,10 +278,14 @@ def retrieve_af_slurm_params(mode, version, dbpreset, gpu, walltime, gpuwalltime
     if version not in ("alphafold2", "alphafold3"):
         return ""
     stage = "alphafold3" if version == "alphafold3" else ("reduced_dbs" if _value(dbpreset) == "reduced_dbs" else "full_dbs")
+    if stage == "alphafold3" and _is_fast(msasearch):
+        stage = "alphafast"
     cpus, mem, time_field = GPU_STAGE[stage]
+    if stage == "alphafast":
+        mem = _alphafast_mem(mem)
 
     cpu_time = _value(walltime) or "48:00"
-    gpu_time = cpu_time if time_field == "cpu" else (_value(gpuwalltime) or "24:00")
+    gpu_time = cpu_time if time_field == "cpu" else (_value(gpuwalltime) or GPU_STAGE_DEFAULT_TIME.get(stage, "24:00"))
     drona_add_mapping("CPUTIME", cpu_time + ":00")
 
     tokens = None
@@ -442,41 +482,81 @@ def _listed_seeds(content):
 
 
 def _create_seeds(seeds, input_content):
-    """" --num_seeds=N" for the GPU job, or "". Error when the input already lists several seeds,
-    which AlphaFold 3 rejects together with --num_seeds."""
+    """" --num_seeds=N" for the GPU job, or "". When the input already lists several seeds (AlphaFold 3
+    rejects --num_seeds then), the input's seeds are used and the field is ignored, with a note: the field
+    has a default (3), so this is the normal case for such inputs, not a mistake."""
     n = _seed_number(seeds)
     if not n:
         return ""
     listed = _listed_seeds(input_content)
     if listed is not None and listed > 1:
-        drona_add_message("Seeds: the input already lists %d seeds (modelSeeds); AlphaFold 3 can only add seeds "
-                          "when the input has one. Leave Seeds empty, or keep one seed in the input." % listed, "error")
+        drona_add_message("Seeds: the input lists %d seeds (modelSeeds); those are used and the Seeds field is "
+                          "ignored (AlphaFold 3 can only add seeds when the input has one)." % listed, "note")
         return ""
-    if n != "1":
-        drona_add_message("Seeds: %s seeds x 5 samples; the GPU stage takes about %s times as long as with one seed."
-                          % (n, n), "note")
+    if n == "1":
+        return ""   # the input's one seed; AlphaFold 3 rejects --num_seeds=1
+    drona_add_message("Seeds: %s seeds x 5 samples; the prediction takes about %s times as long as with one seed."
+                      % (n, n), "note")
     return " --num_seeds=" + n
 
 
-def af3_submit_check(mode, version):
+def af3_submit_check(mode, version, msasearch=""):
     """Create-driver lines that check alphafold3-input.json (as submitted, with preview edits) before sbatch."""
     if _value(mode) != "create" or _value(version) != "alphafold3":
         return ""
     import shlex
     helper = shlex.quote(str(Path(__file__).resolve().parent / "check_af3_input.py"))
+    jobfile = "alphafast.job" if _is_fast(msasearch) else "alphafold3-gpu.job"
     return ("# Check the AlphaFold 3 input before anything is queued\n"
-            "python3 %s alphafold3-input.json alphafold3-gpu.job || exit 1" % helper)
+            "python3 %s alphafold3-input.json %s || exit 1" % (helper, jobfile))
 
 
-def process_alphafold3(version,jsoninput,modelinput,recycles,location,af3name="",seeds=""):
+def _has_rna(content):
+    """True when the AF3 input JSON (either dialect) has an RNA chain."""
+    try:
+        data = json.loads(content)
+    except (TypeError, ValueError):
+        return False
+    jobs = data if isinstance(data, list) else [data]
+    for job in jobs:
+        if not isinstance(job, dict):
+            continue
+        for entry in job.get("sequences") or []:
+            if isinstance(entry, dict) and ("rna" in entry or "rnaSequence" in entry):
+                return True
+    return False
+
+
+def _alphafast_files():
+    """Fast pipeline: one GPU job. Returns False (after an error) when this cluster has no AlphaFast."""
+    site = _alphafast_site()
+    if not site:
+        drona_add_message("AlphaFast (Fast MSA search) is not set up on this cluster; choose Standard. "
+                          "(Administrators: AlphaFold/configuration/README, alphafast/<cluster>.json.)", "error")
+        return False
+    drona_add_additional_file("jobscripts/alphafast.job", "alphafast.job", preview_order=1)
+    drona_add_mapping("JOBFILES", "alphafast.job")
+    drona_add_mapping("AFAST_SIF", site["sif"])
+    drona_add_mapping("AFAST_DB", site["db"])
+    drona_add_mapping("AFAST_MMSEQS_DB", site["mmseqs_db"])
+    drona_add_additional_file(content="alphafast\nsif=%s\ndb=%s\n" % (site["sif"], site["db"]),
+                              name=".drona/af_pipeline", preview_order=-1)
+    return True
+
+
+def process_alphafold3(version,jsoninput,modelinput,recycles,location,af3name="",seeds="",msasearch=""):
     if version != "alphafold3":
         return ""
 
     # process alphafold3 params
-    drona_add_additional_file("jobscripts/alphafold3-cpu.job","alphafold3-cpu.job")
-    drona_add_additional_file("jobscripts/alphafold3-gpu.job","alphafold3-gpu.job")
-    drona_add_additional_file("jobscripts/alphafold3-input.json","alphafold3-input.json")
-    drona_add_mapping("JOBFILES", "alphafold3-cpu.job alphafold3-gpu.job")
+    fast = _is_fast(msasearch)
+    if fast:
+        _alphafast_files()
+    else:
+        drona_add_additional_file("jobscripts/alphafold3-cpu.job", "alphafold3-cpu.job", preview_order=1)
+        drona_add_additional_file("jobscripts/alphafold3-gpu.job", "alphafold3-gpu.job", preview_order=2)
+        drona_add_mapping("JOBFILES", "alphafold3-cpu.job alphafold3-gpu.job")
+    drona_add_additional_file("jobscripts/alphafold3-input.json", "alphafold3-input.json", preview_order=3)
     _record_version("alphafold3")
 
     drona_add_mapping("RECYCLES", _af3_recycles(recycles))
@@ -496,6 +576,9 @@ def process_alphafold3(version,jsoninput,modelinput,recycles,location,af3name=""
 
 
     input_content = _af3_input_json(jsoninput, name)
+    if fast and _has_rna(input_content):
+        drona_add_message("The input has RNA chains: AlphaFast searches RNA on the CPU (nhmmer), which can take "
+                          "much longer than the GPU protein search.", "note")
     drona_add_mapping("JSONINPUT", input_content)
     drona_add_mapping("SEEDS", _create_seeds(seeds, input_content))
     drona_add_mapping("ALPHAFOLD3MODEL", _af3_model_dir(modelinput))
@@ -540,6 +623,7 @@ def _af3_model_dir(modelinput):
 
 # ── Manage: re-run the GPU stage (see rerun_gpu_stage.py and md-files/alphafold-rerun-gpu-stage-design.md) ──
 GPU_JOB_FILES = {"alphafold3": "alphafold3-gpu.job", "alphafold2": "parafold-gpu.job"}
+FAST_JOB_FILE = "alphafast.job"   # Fast runs: one job; re-run = the same job with AFAST_RERUN=1 (prediction only)
 
 
 def _manage_dir(job_dir):
@@ -564,6 +648,9 @@ def rerun_gpu_stage(mode, enable, version, job_dir, wf_id, rerun_state, gpu, wal
     wf_id = _value(wf_id)
     workdir = _manage_dir(job_dir)
     jobfile = GPU_JOB_FILES.get(version)
+    fast = version == "alphafold3" and os.path.isfile(os.path.join(workdir, FAST_JOB_FILE))
+    if fast:
+        jobfile = FAST_JOB_FILE
     if not jobfile or not wf_id:
         drona_add_message("Re-run: select an AlphaFold 2 or 3 workflow first.", "error")
         return ""
@@ -574,6 +661,16 @@ def rerun_gpu_stage(mode, enable, version, job_dir, wf_id, rerun_state, gpu, wal
     if not os.path.isfile(os.path.join(workdir, jobfile)):
         drona_add_message("Re-run: " + jobfile + " not found in " + workdir + ".", "error")
         return ""
+    if fast:
+        try:
+            with open(os.path.join(workdir, jobfile)) as f:
+                rerun_ready = "\nAFAST_RERUN=" in f.read()
+        except OSError:
+            rerun_ready = False
+        if not rerun_ready:
+            drona_add_message("Re-run: this Fast run was created before re-runs were possible (its alphafast.job has "
+                              "no AFAST_RERUN line). Create a new workflow to predict again.", "error")
+            return ""
     if os.path.exists(os.path.join(workdir, ".drona", "af_cleaned")):
         drona_add_message("Re-run: the intermediate files of this run were removed (FREE UP SPACE), and the GPU "
                           "stage needs them. Create a new workflow to predict again.", "error")
@@ -584,11 +681,13 @@ def rerun_gpu_stage(mode, enable, version, job_dir, wf_id, rerun_state, gpu, wal
         return ""
 
     args = ["--workflow", wf_id, "--jobfile", jobfile]
+    if fast:
+        args += ["--fast"]
 
     walltime = _value(walltime)
     gpu = _value(gpu).lower()
     if walltime or gpu not in ("", "keep"):
-        stage = "alphafold3" if version == "alphafold3" else "full_dbs"
+        stage = ("alphafast" if fast else "alphafold3") if version == "alphafold3" else "full_dbs"
         cpus, mem, _ = GPU_STAGE[stage]
         if gpu in ("", "keep"):
             gpu_type = _current_gpu(os.path.join(workdir, jobfile))
@@ -619,15 +718,15 @@ def rerun_gpu_stage(mode, enable, version, job_dir, wf_id, rerun_state, gpu, wal
             args += ["--modeldir", d]
             if os.path.realpath(d) != os.path.realpath(current.get("modeldir") or "/nonexistent"):
                 changes.append("model parameters")
-        n_seeds = _af3_seeds(seeds, workdir)
+        n_seeds = _af3_seeds(seeds, workdir, fast)
         if n_seeds is None:
             return ""
         if n_seeds:
             args += ["--seeds", n_seeds]
-            if n_seeds != current.get("seeds"):
+            if n_seeds != (current.get("seeds") or "1"):
                 changes.append("seeds")
         if state == "done" and not changes:
-            drona_add_message("Re-run: the GPU stage has completed. With the same recycles, seeds and model "
+            drona_add_message("Re-run: the prediction has completed. With the same recycles, seeds and model "
                               "parameters the prediction is identical; change at least one of them.", "error")
             return ""
 
@@ -661,7 +760,7 @@ def _af3_job_settings(jobfile):
     except OSError:
         return {}
     out = {}
-    m = re.search(r"--num_recycles=(\d+)", text)
+    m = re.search(r"--num_recycles=(\d+)", text) or re.search(r"^num_recycles=(\d+)", text, re.M)
     if m:
         out["recycles"] = m.group(1)
     m = re.search(r"--num_seeds=(\d+)", text)
@@ -673,18 +772,20 @@ def _af3_job_settings(jobfile):
     return out
 
 
-def _af3_seeds(seeds, workdir):
-    """--num_seeds value ("" = not set), or None after an error message.
-    AlphaFold 3 only accepts --num_seeds when the input (the CPU stage's <name>_data.json) lists one seed."""
+def _af3_seeds(seeds, workdir, fast=False):
+    """--num_seeds value ("" = not set, "1" = remove the flag), or None after an error message.
+    AlphaFold 3 only accepts --num_seeds when the input (the CPU stage's <name>_data.json) lists one seed.
+    Fast re-runs predict on a one-seed copy of the run's data.json (alphafast.job), so any number works."""
     import glob
     n = _seed_number(seeds, "Re-run: ")
-    if not n:
+    if not n or n == "1" or fast:
         return n
     data = []
     try:
         with open(os.path.join(workdir, "af3_output_dir.txt")) as f:
             base = f.read().strip()
-        data = sorted(glob.glob(os.path.join(base, "*", "*_data.json")))
+        data = sorted(d for d in glob.glob(os.path.join(base, "*", "*_data.json"))
+                      if "_rerun_" not in os.path.basename(os.path.dirname(d)))
     except OSError:
         pass
     if data:
@@ -714,9 +815,9 @@ def af_auto_bundle(mode, version):
             "fi" % (helper, version))
 
 
-def clean_intermediates(mode, enable, version, job_dir, status=""):
+def clean_intermediates(mode, enable, version, job_dir, result=""):
     """Manage-mode shell snippet that removes the run's large intermediate files (clean_af_intermediates.py),
-    or "". Only for finished runs; the preview lists what will be removed."""
+    or "". Only for runs that completed (result = drona_workflow_result); the preview lists what will be removed."""
     import shlex
     if _value(mode) != "manage" or _value(enable).lower() not in ("yes", "true", "on", "1"):
         return ""
@@ -724,7 +825,7 @@ def clean_intermediates(mode, enable, version, job_dir, status=""):
     if version not in ("alphafold2", "alphafold3"):
         drona_add_message("Free up space: select an AlphaFold 2 or 3 workflow first.", "error")
         return ""
-    if _value(status) != "DONE":
+    if _value(result) != "COMPLETED":
         drona_add_message("Free up space: only possible after the run has finished successfully.", "error")
         return ""
     workdir = _manage_dir(job_dir)
@@ -750,7 +851,8 @@ def clean_intermediates(mode, enable, version, job_dir, status=""):
 
 
 def make_bundle(mode, enable, version, job_dir, status=""):
-    """Manage-mode shell snippet that zips the finished results for download (make_af_bundle.py), or ""."""
+    """Manage-mode shell snippet that zips the finished results for download (make_af_bundle.py), or "".
+    status = drona_workflow_status (PENDING, RUNNING or DONE)."""
     import shlex
     if _value(mode) != "manage" or _value(enable).lower() not in ("yes", "true", "on", "1"):
         return ""

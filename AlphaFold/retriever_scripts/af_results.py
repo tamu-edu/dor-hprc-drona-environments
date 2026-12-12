@@ -46,12 +46,47 @@ def af3_output_base(location):
     return _newest_first(dirs)[0] if dirs else None
 
 
+# Output file names. AlphaFold 3 (3.0.1): <name>_<timestamp>/ranking_scores.csv and plain
+# seed-N_sample-M/{model.cif,confidences.json,summary_confidences.json}. AlphaFast: <NAME>/ (no timestamp,
+# name keeps its case) with <NAME>_ranking_scores.csv and seed-N_sample-M/<NAME>_seed-N_sample-M_model.cif etc.
+# Look up through these helpers so both layouts work.
+_RANKING_PATTERNS = ("ranking_scores.csv", "*_ranking_scores.csv")
+
+
+def af3_ranking_csv(pred):
+    """The ranking scores CSV of a prediction directory (either naming), or None."""
+    for pattern in _RANKING_PATTERNS:
+        found = sorted(glob.glob(os.path.join(pred, pattern)))
+        if found:
+            return found[0]
+    return None
+
+
+def af3_sample_file(sample_dir, name):
+    """File `name` (model.cif, confidences.json, summary_confidences.json) of a seed-N_sample-M directory:
+    plain (AF3) or <NAME>_seed-N_sample-M_<name> (AlphaFast). Returns the plain path when neither exists,
+    so the caller's open() fails as before."""
+    plain = os.path.join(sample_dir, name)
+    if os.path.isfile(plain):
+        return plain
+    found = sorted(glob.glob(os.path.join(sample_dir, "*_%s_%s" % (os.path.basename(sample_dir), name))))
+    return found[0] if found else plain
+
+
 def af3_prediction_dirs(base):
-    """AF3 prediction directories in base (<name>_<timestamp>/ with ranking_scores.csv), newest first.
-    A re-run of the GPU stage adds a new one."""
+    """AF3 prediction directories in base (with a ranking scores CSV), newest first: <name>_<timestamp>/
+    for AF3 (a re-run of the GPU stage adds a new one), <NAME>/ for AlphaFast."""
     if not base:
         return []
-    return [os.path.dirname(f) for f in _newest_first(glob.glob(os.path.join(base, "*", "ranking_scores.csv")))]
+    found = []
+    for pattern in _RANKING_PATTERNS:
+        found += glob.glob(os.path.join(base, "*", pattern))
+    dirs = []
+    for f in _newest_first(found):
+        d = os.path.dirname(f)
+        if d not in dirs:
+            dirs.append(d)
+    return dirs
 
 
 def af3_prediction_dir(location):

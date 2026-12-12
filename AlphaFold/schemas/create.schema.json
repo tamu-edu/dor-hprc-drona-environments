@@ -37,7 +37,7 @@
             "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>2 jobs: CPU (MSA, templates) → GPU (prediction)</div>",
             "allowHtml": true,
             "useLabel": false,
-            "condition": "alphafoldversion.alphafold3 || (alphafoldversion.alphafold2 && !dbpreset.reduced_dbs)"
+            "condition": "(alphafoldversion.alphafold3 && !msasearch.alphafast) || (alphafoldversion.alphafold2 && !dbpreset.reduced_dbs)"
           },
           "pipelineNoteOne": {
             "type": "staticText",
@@ -47,6 +47,15 @@
             "allowHtml": true,
             "useLabel": false,
             "condition": "alphafoldversion.alphafold2 && dbpreset.reduced_dbs"
+          },
+          "pipelineNoteFast": {
+            "type": "staticText",
+            "name": "pipelineNoteFast",
+            "label": "",
+            "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>1 GPU job: MSA search (AlphaFast) → prediction</div>",
+            "allowHtml": true,
+            "useLabel": false,
+            "condition": "alphafoldversion.alphafold3 && msasearch.alphafast"
           }
         },
         "alignItems": "center"
@@ -156,6 +165,23 @@
         "type": "rowContainer",
         "label": "",
         "elements": {
+          "MSASearchRadio": {
+            "type": "dynamicRadioGroup",
+            "name": "msasearch",
+            "label": "MSA search",
+            "style": "button",
+            "retriever": "retriever_scripts/retrieve_msa_options",
+            "options": [
+              {
+                "label": "Standard",
+                "value": "standard"
+              }
+            ],
+            "hideWhenSingle": "hide",
+            "value": "standard",
+            "help": "Standard: Jackhmmer on the CPU, a CPU job followed by a GPU job (the AlphaFold 3 reference pipeline). Fast: AlphaFast, MMseqs2 search on the GPU, the whole run in one GPU job, usually much faster. AlphaFast is for non-commercial use only (CC-BY-NC-SA 4.0).",
+            "condition": "alphafoldversion.alphafold3"
+          },
           "RECYCLES": {
             "type": "number",
             "label": "Recycles",
@@ -168,8 +194,8 @@
             "type": "number",
             "label": "Seeds",
             "name": "seeds",
-            "value": "",
-            "help": "Number of random seeds (AlphaFold 3 --num_seeds). Each seed gives 5 diffusion samples and the best is ranked first; GPU time grows with the number of seeds. More seeds is the usual way to improve a low-confidence prediction. Leave empty to use the seed(s) in the input. Only possible when the input lists one seed.",
+            "value": "3",
+            "help": "Number of random seeds (AlphaFold 3 --num_seeds). Each seed gives 5 diffusion samples and the best is ranked first. Default 3: the result can depend strongly on the seed (in a test, one seed of three gave a much better structure), and the ranking score picks the best. The prediction time grows with the number of seeds (the MSA search does not). Empty: only the seed(s) in the input. When the input lists several seeds, those are used and this field is ignored.",
             "condition": "alphafoldversion.alphafold3"
           },
           "ModelPresetDropdown": {
@@ -224,6 +250,21 @@
             "value": "",
             "help": "Only templates released on or before this date are used (YYYY-MM-DD). Leave empty for today.",
             "placeholder": "YYYY-MM-DD (default: today)"
+          }
+        }
+      },
+      "settingsFastNoteRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "alphafoldversion.alphafold3 && msasearch.alphafast",
+        "elements": {
+          "fastNote": {
+            "type": "staticText",
+            "name": "fastNote",
+            "label": "",
+            "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>Fast uses <a href='https://github.com/RomeroLab/alphafast' target='_blank'>AlphaFast</a> (MMseqs2-GPU search). It is licensed for non-commercial use only (CC-BY-NC-SA 4.0); outputs are subject to the AlphaFold 3 Output Terms. Please cite AlphaFast, AlphaFold 3 and MMseqs2-GPU.</div>",
+            "allowHtml": true,
+            "useLabel": false
           }
         }
       },
@@ -315,7 +356,8 @@
           "Walltime": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
             "label": "Run time: CPU stage",
-            "help": "Time the CPU part (MSA and template search) will need; for reduced_dbs, the whole run. If the job exceeds it, it is killed and intermediate results may be lost, so be conservative. Default: 2 days."
+            "help": "Time the CPU part (MSA and template search) will need; for reduced_dbs, the whole run. If the job exceeds it, it is killed and intermediate results may be lost, so be conservative. Default: 2 days.",
+            "condition": "alphafoldversion.alphafold2 || !msasearch.alphafast"
           },
           "cpu_stage_cores": {
             "type": "number",
@@ -344,12 +386,13 @@
             "label": "GPU type",
             "help": "GPU for the structure prediction job. Any GPU starts on whichever GPU is free first (the job adapts its settings to the GPU it gets); pick a type to wait for that GPU. The labels show free GPUs and jobs waiting now.",
             "name": "gpu",
-            "retriever": "retriever_scripts/retrieve_gpus"
+            "retriever": "drona_slurm_gpu_types.sh",
+            "retrieverParams": { "ANY_LABEL": "Any GPU (first available)", "VENDORS": "nvidia", "NONE": "no", "COUNTS": "yes" }
           },
           "Walltimegpu": {
             "type": "time",
             "label": "Run time: GPU stage",
-            "help": "Time the GPU part (structure prediction) will need. If the job exceeds it, it is killed and intermediate results may be lost, so be conservative. Default: 1 day.",
+            "help": "Time the GPU part (structure prediction; with Fast also the MSA search) will need. If the job exceeds it, it is killed and intermediate results may be lost, so be conservative. Default: 1 day; Fast: 4 hours.",
             "name": "walltimegpu",
             "condition": "alphafoldversion.alphafold3 || !dbpreset.reduced_dbs",
             "value": ""
@@ -418,7 +461,7 @@
       "preset": "card",
       "title": "MONITORING",
       "dot": false,
-      "summary": "CPU $drona_cpu_monitor · GPU $drona_gpu_monitor",
+      "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s",
       "compact": true
     },
     "elements": {
@@ -430,12 +473,8 @@
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse/elements/drona_monitoringRow/elements/drona_cpuMonitorEnable"
           },
           "gpuMonitorEnable": {
-            "type": "checkbox",
-            "name": "drona_gpu_monitor",
-            "label": "Monitor GPU",
-            "help": "Collect GPU utilization and memory use of the GPU job in the background while it runs, viewable as a live chart under Manage.",
-            "style": "button",
-            "value": "yes"
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse/elements/drona_monitoringRow/elements/drona_gpuMonitorEnable",
+            "condition": ""
           }
         }
       }

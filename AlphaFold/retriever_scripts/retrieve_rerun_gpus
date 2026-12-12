@@ -1,5 +1,7 @@
 #!/bin/bash
 # GPU types for the re-run card: "keep the job file's GPU" first, then the Create list.
-list=$(bash "$(dirname "$0")/retrieve_gpus")
+# same options as the Create form's GPU dropdown (shared drona_slurm_gpu_types.sh, site file)
+list=$(ANY_LABEL="Any GPU (first available)" VENDORS=nvidia NONE=no COUNTS=yes \
+    "$DRONA_RUNTIME_DIR/schedulers/slurm/retrievers/drona_slurm_gpu_types.sh")
 keep='{ "value": "keep", "label": "Same as before" }'
 if [ "$list" = "[]" ] || [ -z "$list" ]; then echo "[ $keep ]"; else echo "[ $keep, ${list#[}"; fi

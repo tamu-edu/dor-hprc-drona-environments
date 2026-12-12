@@ -4,7 +4,7 @@
 
 PYTHONPATH="$(dirname "$(readlink -f "$0")")${PYTHONPATH:+:$PYTHONPATH}" python3 << 'PYEOF'
 import os, glob, json, re
-from af_results import af3_output_base, af3_prediction_dirs, shrink_matrix
+from af_results import af3_output_base, af3_prediction_dirs, af3_ranking_csv, af3_sample_file, shrink_matrix
 
 LOCATION = os.environ.get('LOCATION', '').strip()
 if not LOCATION:
@@ -25,7 +25,7 @@ timestamped_dir = preds[0]
 # ── Read ranking scores ────────────────────────────────────────────────────────
 ranking_scores = {}   # (seed, sample) -> float
 try:
-    with open(os.path.join(timestamped_dir, 'ranking_scores.csv')) as f:
+    with open(af3_ranking_csv(timestamped_dir)) as f:
         next(f)
         for line in f:
             parts = line.strip().split(',')
@@ -94,7 +94,7 @@ for i, key in enumerate(sample_keys):
 
     cif_text = None
     try:
-        with open(os.path.join(path, 'model.cif'), errors='replace') as f:
+        with open(af3_sample_file(path, 'model.cif'), errors='replace') as f:
             cif_text = f.read()
     except Exception:
         pass
@@ -106,7 +106,7 @@ for i, key in enumerate(sample_keys):
 
     sc = {}
     try:
-        with open(os.path.join(path, 'summary_confidences.json')) as f:
+        with open(af3_sample_file(path, 'summary_confidences.json')) as f:
             sc = json.load(f)
     except Exception:
         pass
@@ -133,7 +133,7 @@ n_residues = 0
 matrix_max = 31.75
 
 seed, sample_idx = best_key
-conf_path = os.path.join(timestamped_dir, f'seed-{seed}_sample-{sample_idx}', 'confidences.json')
+conf_path = af3_sample_file(os.path.join(timestamped_dir, f'seed-{seed}_sample-{sample_idx}'), 'confidences.json')
 try:
     with open(conf_path) as f:
         conf = json.load(f)

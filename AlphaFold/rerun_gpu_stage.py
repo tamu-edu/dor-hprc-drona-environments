@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Re-run the GPU stage of a two-stage AlphaFold workflow (AF3, AF2 full_dbs) on the finished CPU output.
+"""Re-run the GPU stage of a two-stage AlphaFold workflow (AF3, AF2 full_dbs) on the finished CPU output,
+or the prediction of an AF3 Fast (AlphaFast) run on its finished search (--fast: the one job of the run,
+alphafast.job, is submitted again with AFAST_RERUN=1).
 
 Called from the Manage driver (see utils.rerun_gpu_stage). Steps:
   1. back up the GPU job file to <file>.<old job id>
@@ -21,7 +23,10 @@ import subprocess
 import sys
 
 DB = os.path.join(os.environ.get("DRONA_RUNTIME_DIR", ""), "db_access", "drona_db_retriever.py")
-SBATCH = "/sw/local/bin/sbatch" if os.path.exists("/sw/local/bin/sbatch") else "sbatch"
+sys.path.insert(0, os.path.dirname(DB))
+from drona_workflow import workflow_record  # noqa: E402  (Drona >= 2.3)
+SBATCH = "sbatch"  # from PATH, like Drona's own submit tool
+FAST_RERUN_LABEL = "Prediction (GPU, AlphaFast re-run)"
 
 
 def fail(msg):
@@ -30,12 +35,10 @@ def fail(msg):
 
 
 def read_record(wf_id):
-    out = subprocess.check_output(["python3", DB, "-i", wf_id], universal_newlines=True)
-    rec = json.loads(out)
-    meta = rec.get("runtime_meta") or {}
-    if isinstance(meta, str):
-        meta = json.loads(meta) if meta.strip() else {}
-    return meta
+    rec = workflow_record(wf_id)
+    if rec is None:
+        fail("workflow %s not found in the workflow database." % wf_id)
+    return rec["runtime_meta"]
 
 
 def write_record(wf_id, meta):
@@ -43,7 +46,7 @@ def write_record(wf_id, meta):
                           stdout=subprocess.DEVNULL)
 
 
-def edit_job_file(path, time, partition, recycles, modeldir, seeds=""):
+def edit_job_file(path, time, partition, recycles, modeldir, seeds="", fast=False):
     with open(path) as f:
         text = f.read()
     changes = []
@@ -61,14 +64,31 @@ def edit_job_file(path, time, partition, recycles, modeldir, seeds=""):
         sub(r"^#SBATCH --time=\S+.*$", "#SBATCH --time=" + time, "walltime " + time)
     if partition:
         sub(r"^#SBATCH --partition=.*$", partition, partition.replace("#SBATCH ", ""))
+    if fast:
+        # alphafast.job: prediction only on the finished search, results in a new directory
+        sub(r"^AFAST_RERUN=\d+$", "AFAST_RERUN=1", "prediction only (AFAST_RERUN=1)")
+        sub(r"^#DRONA label:.*$", "#DRONA label: " + FAST_RERUN_LABEL, "label")
     if recycles:
-        sub(r"--num_recycles=\d+", "--num_recycles=" + recycles, "recycles " + recycles)
-    if seeds:
+        if fast:
+            sub(r"^num_recycles=\d+$", "num_recycles=" + recycles, "recycles " + recycles)
+        else:
+            sub(r"--num_recycles=\d+", "--num_recycles=" + recycles, "recycles " + recycles)
+    if seeds == "1":
+        # one seed = the input's seed; AlphaFold 3 rejects --num_seeds=1, so drop the flag
+        if re.search(r" --num_seeds=\d+", text):
+            text = re.sub(r" --num_seeds=\d+", "", text)
+            changes.append("seeds 1")
+    elif seeds:
         if re.search(r"--num_seeds=\d+", text):
             sub(r"--num_seeds=\d+", "--num_seeds=" + seeds, "seeds " + seeds)
         else:
-            sub(r"--num_recycles=\d+", "--num_recycles=" + (re.search(r"--num_recycles=(\d+)", text) or [0, "10"])[1]
-                + " --num_seeds=" + seeds, "seeds " + seeds)
+            # append after the recycles flag (--num_recycles=10 or, in alphafast.job, --num_recycles=$num_recycles)
+            m = re.search(r"--num_recycles=\S+", text)
+            if m:
+                text = text[:m.end()] + " --num_seeds=" + seeds + text[m.end():]
+                changes.append("seeds " + seeds)
+            else:
+                print("WARNING: could not set seeds %s (no --num_recycles in %s)" % (seeds, os.path.basename(path)))
     if modeldir:
         sub(r"^AF3_MODEL_PARAMETERS_DIR=.*$", "AF3_MODEL_PARAMETERS_DIR=" + modeldir, "model directory " + modeldir)
     with open(path, "w") as f:
@@ -98,12 +118,13 @@ def main():
     ap.add_argument("--recycles", default="")
     ap.add_argument("--modeldir", default="")
     ap.add_argument("--seeds", default="", help="AF3 --num_seeds (input must list a single seed)")
+    ap.add_argument("--fast", action="store_true", help="AF3 Fast run: one job (alphafast.job), predict again")
     ap.add_argument("--register", default="", help="record this already submitted job instead of submitting")
     a = ap.parse_args()
 
     meta = read_record(a.workflow)
     jobs = meta.get("jobinfo") or []
-    if len(jobs) < 2:
+    if len(jobs) < (1 if a.fast else 2):
         fail("workflow %s has %d job(s); re-running the GPU stage needs a CPU job and a GPU job." % (a.workflow, len(jobs)))
     old_id = str(jobs[-1]["id"])
 
@@ -116,7 +137,7 @@ def main():
         backup = "%s.%s" % (a.jobfile, old_id)
         shutil.copy2(a.jobfile, backup)
         print("Backed up %s -> %s" % (a.jobfile, backup))
-        changes = edit_job_file(a.jobfile, a.time, a.partition, a.recycles, a.modeldir, a.seeds)
+        changes = edit_job_file(a.jobfile, a.time, a.partition, a.recycles, a.modeldir, a.seeds, a.fast)
         print("Changed: " + (", ".join(changes) if changes else "nothing (same settings as before)"))
         out = subprocess.check_output([SBATCH, a.jobfile], universal_newlines=True, stderr=subprocess.STDOUT)
         print(out.strip())
@@ -125,7 +146,7 @@ def main():
             fail("could not read the job id from the sbatch output")
         new_id = m.group(1)
 
-    label = jobs[-1].get("label") or job_file_label(a.jobfile)
+    label = FAST_RERUN_LABEL if a.fast else (jobs[-1].get("label") or job_file_label(a.jobfile))
     jobs[-1] = {"id": int(new_id), "label": label} if label else {"id": int(new_id)}
     meta["jobinfo"] = jobs
     meta.setdefault("replaced_jobs", []).append({
