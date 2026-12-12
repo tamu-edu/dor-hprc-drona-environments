@@ -2,10 +2,10 @@
 """Accelerator availability card on the LAMMPS create page: one table, a row group per accelerator type
 with the number of free accelerators per node and how many nodes have that many.
 
-Reads gpuavail JSON (gpuavail_to_json.py) on stdin: "config" lists every GPU node as
-(count x TYPE:gpus), "avail(merged)" the nodes with free GPUs as (count x TYPE:free gpus).
-Partly used nodes ("asterisk") are not counted, as before. Types and labels come from
-accelerators/<cluster>.json, in its order, so the rows match the hardware filter; without that
+Reads the shared drona_gpu_availability.sh JSON on stdin ({"types": [{"type", "nodes",
+"free": {free GPUs per node: node count}, ...}]}): only usable nodes count as free (not
+planned, reserved, drained or with no free CPUs/memory; see that retriever). Types and labels come from
+the site file (accel_info.py), in its order, so the rows match the hardware filter; without that
 file only a short note is shown (the page is CPU-only then). Types with nothing free get no rows. FILTER_ACCEL (the checked hardware filter) dims the other rows.
 """
 import json
@@ -19,21 +19,18 @@ from accel_info import card, e, load_accelerators, parse_list  # noqa: E402
 SKIP = {"ve"}   # vector engine: not a GPU for LAMMPS
 
 
-def parse_rows(rows):
-    """[(type, gpus per node, node count)] from gpuavail rows, skipping partial nodes."""
-    out = []
-    for item in rows or []:
-        if item.get("asterisk"):
+def parse_types(data):
+    """({type: node count}, {type: {free GPUs per node: node count}}) from drona_gpu_availability.sh."""
+    totals, free = {}, OrderedDict()
+    for t in (data or {}).get("types", []):
+        name = str(t.get("type", "")).lower()
+        if not name:
             continue
-        ident = str(item.get("identifier", ""))
-        if ":" not in ident:
-            continue
-        name, gpus = ident.split(":", 1)
-        try:
-            out.append((name.strip().lower(), int(gpus), int(item.get("count", 0))))
-        except ValueError:
-            continue
-    return out
+        totals[name] = int(t.get("nodes", 0))
+        per_node = {int(k): int(v) for k, v in (t.get("free") or {}).items() if int(v) > 0}
+        if per_node:
+            free[name] = per_node
+    return totals, free
 
 
 def plural(n, word):
@@ -41,13 +38,7 @@ def plural(n, word):
 
 
 def render(data, accelerators, checked):
-    totals = {}
-    for name, _gpus, count in parse_rows(data.get("config")):
-        totals[name] = totals.get(name, 0) + count
-    free = OrderedDict()
-    for name, gpus, count in parse_rows(data.get("avail(merged)")):
-        free.setdefault(name, {})
-        free[name][gpus] = free[name].get(gpus, 0) + count
+    totals, free = parse_types(data)
 
     if accelerators:
         types = [(a["value"].lower(), a.get("label", a["value"])) for a in accelerators
@@ -83,7 +74,7 @@ def render(data, accelerators, checked):
     else:
         body = "<div>No accelerator nodes are free right now.</div>"
     notes = []
-    notes.append("Partly used nodes are not counted.")
+    notes.append("Nodes held for waiting jobs, reserved or without free CPUs or memory are not counted.")
     if checked and rows:
         notes.append("Dimmed: not checked in the hardware filter.")
     return card("%s<div class='muted foot'>%s</div>" % (body, " ".join(notes)))

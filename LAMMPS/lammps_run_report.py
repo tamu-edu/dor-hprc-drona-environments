@@ -497,25 +497,25 @@ def run_hints(run, setup):
 STYLE = """
 <style>
 #dc-lmp-report { --t:#1e293b; --m:#64748b; --b:#e2e8f0; --d:#f1f5f9; color:var(--t);
-  font-family:'Inter',system-ui,sans-serif; font-size:13px; width:100%; box-sizing:border-box; }
-#dc-lmp-report h4 { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--m);
+  font-family:var(--drona-font-sans, system-ui, sans-serif); font-size:var(--drona-text-data, 13px); width:100%; box-sizing:border-box; }
+#dc-lmp-report h4 { font-size:var(--drona-text-caption, 12px); text-transform:uppercase; letter-spacing:.04em; color:var(--m);
   margin:14px 0 6px; font-weight:600; }
 #dc-lmp-report h4:first-child { margin-top:0; }
-#dc-lmp-report details > summary { cursor:pointer; font-size:11px; text-transform:uppercase; letter-spacing:.04em;
+#dc-lmp-report details > summary { cursor:pointer; font-size:var(--drona-text-caption, 12px); text-transform:uppercase; letter-spacing:.04em;
   color:var(--m); font-weight:600; margin:14px 0 6px; list-style-position:inside; }
-#dc-lmp-report details.inner > summary { margin:8px 0 4px; text-transform:none; letter-spacing:0; font-size:12px; }
+#dc-lmp-report details.inner > summary { margin:8px 0 4px; text-transform:none; letter-spacing:0; font-size:var(--drona-text-caption, 12px); }
 #dc-lmp-report details > summary:hover { color:var(--t); }
 #dc-lmp-report .banner { padding:8px 10px; border-radius:8px; margin-bottom:10px; font-weight:600; }
 #dc-lmp-report .banner.bad { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
 #dc-lmp-report .banner.info { background:#f8fafc; color:var(--m); border:1px solid var(--b); }
 #dc-lmp-report .kv { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:6px 18px; }
 #dc-lmp-report .kv div { border-bottom:1px solid var(--d); padding:3px 0; }
-#dc-lmp-report .k { color:var(--m); font-size:11px; display:block; }
-#dc-lmp-report .v { font-family:'JetBrains Mono',monospace; font-size:12px; word-break:break-word; }
+#dc-lmp-report .k { color:var(--m); font-size:var(--drona-text-caption, 12px); display:block; }
+#dc-lmp-report .v { font-family:var(--drona-font-mono, monospace); font-size:var(--drona-text-caption, 12px); word-break:break-word; }
 #dc-lmp-report table { width:100%; border-collapse:collapse; }
-#dc-lmp-report th { text-align:left; font-size:11px; color:var(--m); font-weight:600; padding:4px 6px; }
+#dc-lmp-report th { text-align:left; font-size:var(--drona-text-caption, 12px); color:var(--m); font-weight:600; padding:4px 6px; }
 #dc-lmp-report td { padding:4px 6px; border-top:1px solid var(--d); vertical-align:top; }
-#dc-lmp-report .mono { font-family:'JetBrains Mono',monospace; font-size:12px; }
+#dc-lmp-report .mono { font-family:var(--drona-font-mono, monospace); font-size:var(--drona-text-caption, 12px); }
 #dc-lmp-report .bar-bg { background:var(--d); border-radius:999px; height:9px; min-width:120px; }
 #dc-lmp-report .bar { height:100%; border-radius:999px; background:#3b82f6; }
 #dc-lmp-report .bar.hot { background:#f59e0b; }
@@ -524,12 +524,12 @@ STYLE = """
 #dc-lmp-report .hint.bad { border-color:#ef4444; background:#fef2f2; }
 #dc-lmp-report .hint.info { border-color:#94a3b8; background:#f8fafc; }
 #dc-lmp-report .ok { color:#047857; }
-#dc-lmp-report .pill { display:inline-block; font-size:10px; font-weight:700; padding:1px 7px;
+#dc-lmp-report .pill { display:inline-block; font-size:var(--drona-text-caption, 12px); font-weight:700; padding:1px 7px;
   border-radius:999px; text-transform:uppercase; }
 #dc-lmp-report .pill.error { background:#fee2e2; color:#b91c1c; }
 #dc-lmp-report .pill.warning { background:#fef3c7; color:#92400e; }
 #dc-lmp-report .pill.info { background:#e2e8f0; color:#475569; }
-#dc-lmp-report .muted { color:var(--m); font-size:11px; }
+#dc-lmp-report .muted { color:var(--m); font-size:var(--drona-text-caption, 12px); }
 #dc-lmp-report .run { border:1px solid var(--b); border-radius:10px; padding:8px 10px; margin-bottom:8px; }
 </style>
 """
@@ -684,9 +684,10 @@ def build_report(jobdir, jobid, thermo=None):
 # Status strip: one line on top of the Manage page
 # ---------------------------------------------------------------------------
 STRIP_KEYWORDS = ("Temp", "Press", "PotEng", "TotEng", "Volume", "Density")
-STATE_STYLE = {  # Slurm state -> (dot/text colour, label)
+STATE_STYLE = {  # Slurm state -> (dot/text colour, label); grey pending, blue running, green completed,
+    # red failed, amber cancelled (as the shared jobs card and table)
     "PENDING": ("#64748b", "Pending"), "CONFIGURING": ("#64748b", "Starting"),
-    "RUNNING": ("#10b981", "Running"), "COMPLETING": ("#10b981", "Completing"),
+    "RUNNING": ("#2563eb", "Running"), "COMPLETING": ("#2563eb", "Completing"),
     "COMPLETED": ("#047857", "Completed"), "FAILED": ("#dc2626", "Failed"),
     "TIMEOUT": ("#dc2626", "Hit time limit"), "CANCELLED": ("#b45309", "Cancelled"),
     "OUT_OF_MEMORY": ("#dc2626", "Out of memory"), "NODE_FAIL": ("#dc2626", "Node failure"),
@@ -794,11 +795,13 @@ def build_status(jobdir, jobid, slurm=None):
     return st
 
 
-def render_status(st):
+def render_status(st, job_info=True):
+    """The one-line strip. job_info=False leaves out the Slurm state label (the JOBS card shows it);
+    elapsed / limit stays, with its amber warning above 90 % of the limit, next to the LAMMPS progress."""
     sl = st["slurm"] or {}
     state = sl.get("state", "?")
     colour, label = STATE_STYLE.get(state, ("#64748b", state.title() if state != "?" else "Unknown"))
-    bad = colour == "#dc2626"
+    bad = colour == "#dc2626" and job_info
     items = []
     # elapsed / limit, amber above 90 %
     if sl.get("elapsed") is not None:
@@ -836,21 +839,21 @@ def render_status(st):
 
     sep = "<span style='color:#cbd5e1'>&middot;</span>"
     html_ = ["<div style=\"display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;"
-             "font-family:'Inter',system-ui,sans-serif;font-size:13px;color:#1e293b;padding:8px 12px;"
+             "font-family:var(--drona-font-sans, system-ui, sans-serif);font-size:var(--drona-text-data, 13px);color:#1e293b;padding:8px 12px;"
              "border:1px solid %s;border-radius:10px;background:%s\">"
              % ("#fecaca" if bad or st["errors"] else "#e2e8f0", "#fef2f2" if bad or st["errors"] else "#f8fafc"),
              "<span style='display:inline-flex;align-items:center;gap:6px;font-weight:700;color:%s'>"
              "<span style='width:9px;height:9px;border-radius:50%%;background:%s;display:inline-block'></span>%s</span>"
              % (colour, colour, e(label))]
-    if not st["slurm"]:
-        html_.pop()  # Slurm could not tell: no state label rather than "Unknown"
+    if not st["slurm"] or not job_info:
+        html_.pop()  # no state label: Slurm could not tell, or the JOBS card shows the job
         items_html = sep.join(items)
     else:
         items_html = "".join(sep + it for it in items)
     html_.append(items_html)
     html_.append("</div>")
     if st["first_error"]:
-        html_.append("<div style='margin-top:4px;font-size:12px;color:#b91c1c;font-family:monospace'>%s</div>"
+        html_.append("<div style='margin-top:4px;font-size:var(--drona-text-caption, 12px);color:#b91c1c;font-family:var(--drona-font-mono, monospace)'>%s</div>"
                      % e(st["first_error"][:200]))
     return "".join(html_)
 
@@ -862,6 +865,8 @@ def main():
     ap.add_argument("jobid")
     ap.add_argument("--json", action="store_true", help="print the parsed report as JSON")
     ap.add_argument("--status-line", action="store_true", help="print the one-line status strip instead")
+    ap.add_argument("--no-job-info", action="store_true",
+                    help="with --status-line: leave out the Slurm state label (elapsed / limit stays)")
     args = ap.parse_args()
     if not args.jobid:
         print("<div class='muted'>No job selected.</div>")
@@ -869,7 +874,7 @@ def main():
     if args.status_line:
         try:
             st = build_status(args.jobdir, args.jobid, slurm_info(args.jobid))
-            print(json.dumps(st, default=str) if args.json else render_status(st))
+            print(json.dumps(st, default=str) if args.json else render_status(st, job_info=not args.no_job_info))
         except Exception as ex:  # never break the page
             print("<div style='color:#64748b'>Status unavailable: %s</div>" % e(str(ex)))
             print("lammps_run_report --status-line: %r" % ex, file=sys.stderr)

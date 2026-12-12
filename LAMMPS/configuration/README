@@ -1,64 +1,89 @@
 LAMMPS accelerator list (admin task)
 ====================================
 
-The "Filter results by" hardware checkboxes list ../accelerators/<cluster>.json, one file per
-cluster. utils.py reads the same file: "vendor" decides whether the NVML GPU monitor runs
-(nvidia only), "constraints" maps a GPU count to a Slurm --constraint (e.g. PVC Xe Link).
-An optional "counts" list, e.g. "counts": [1, 2, 4, 8], limits the GPU counts users can request
-for that type: the create form shows a dropdown with those values instead of a number field
-(ACES PVC: 1, 2, 4 or 8 only). The generator never adds it; set it by hand.
+LAMMPS takes the cluster's GPU types from Drona's site file, shared with the other environments:
+
+  <site_dir>/<cluster>/slurm_gpu_types.json
+
+(site_dir in Drona's config.yml, cluster = lowercased cluster_name). It is written when Drona is set
+up, and refreshed after GPU types or partitions change; see "Site files" in Drona's installation docs.
 The form only reads the file; it never runs sinfo.
 
-Build or refresh it on each cluster where the environment is offered, and again after GPU
-types are added or removed there:
+What LAMMPS uses from it (accel_info.py):
+- value/label: the "Filter results by" hardware checkboxes; CPU is added by LAMMPS. Only vendors
+  nvidia, intel and amd are listed (LAMMPS has no builds for others, e.g. NEC VE).
+- vendor: whether the NVML GPU monitor runs (nvidia only).
+- constraints: GPU count -> Slurm --constraint (e.g. PVC Xe Link: 2 -> xelink2).
+- counts (optional, set by hand): the GPU counts users may request for that type; the create form
+  then shows a dropdown with those values instead of a number field (ACES PVC: 1, 2, 4 or 8 only).
+  The generator never adds it but keeps it when run again.
 
-  ./generate_accelerators.py            # writes ../accelerators/<cluster>.json
-  ./generate_accelerators.py -n         # dry run: print the list, write nothing
+Every GPU type is listed, also one the LAMMPS validator has no builds for yet (checking only that
+type then shows no strategies).
 
-It takes the GPU types from Slurm (sinfo GRES) and adds CPU. Every GPU type is listed, also
-one the LAMMPS validator has no builds for yet (checking only that type then shows no
-strategies). Options:
-  --require-build   leave out GPU types the validator (/sw/hprc/sw/lammps-validator,
-                    --validator) has no builds for
-  --exclude ve      leave types out
-  --cluster NAME    default: DRONA_CLUSTER, else Slurm ClusterName
+Without a site file the page is CPU-only: the hardware filter offers only CPU, the strategy list
+only CPU builds, and the top of the page shows a warning that GPU options are not set up.
 
-You may edit label, vendor, constraints and counts in the file by hand; a re-run keeps them for
-types it finds again, adds new types and drops types that are gone (it prints what it did).
-Unknown type names get vendor "unknown" and a warning: set nvidia, intel or amd.
-
-The files are site data and are not in git (LAMMPS/.gitignore): after installing or updating
-the environment on a cluster, run the generator there (and re-add any hand-set "counts", e.g.
-ACES PVC [1, 2, 4, 8]; keep a copy of a hand-edited file outside the repo).
-
-Without a file for a cluster the page is CPU-only: the hardware filter offers only CPU, the
-strategy list only CPU builds, and the top of the page shows a warning that GPU options are
-not set up, pointing administrators here.
-
-Editing the file by hand (example: ACES PVC counts)
----------------------------------------------------
-Add or change keys in the entry for a type; keep the JSON valid (comma between keys, none
-after the last one):
+Example: ACES PVC counts
+------------------------
+In the "pvc" entry of <site_dir>/aces/slurm_gpu_types.json add "counts" (keep the JSON valid):
 
   {
     "value": "pvc",
     "label": "PVC (Intel Max 1100)",
     "vendor": "intel",
+    "partitions": ["pvc"],
     "constraints": {"2": "xelink2", "4": "xelink4"},
     "counts": [1, 2, 4, 8]
-  },
+  }
 
 Check it (from LAMMPS/):
 
-  python3 -m json.tool accelerators/aces.json >/dev/null && echo valid
-  DRONA_CLUSTER=aces REPORT_JSON='{"data":{"accelerator":"pvc"}}' bash retrieve_gpu_counts.sh
+  python3 -m json.tool <site_dir>/aces/slurm_gpu_types.json >/dev/null && echo valid
+  DRONA_SITE_DIR=<site_dir> DRONA_CLUSTER=aces REPORT_JSON='{"data":{"accelerator":"pvc"}}' bash retrieve_gpu_counts.sh
       # -> options "1 x PVC ...", "2 x PVC ...", "4 x PVC ...", "8 x PVC ..."
 
 Then hard-refresh the Drona page. Types without "counts" get a number field.
 
-After installing or updating the environment on a cluster
---------------------------------------------------------
-  1. cd LAMMPS/configuration && ./generate_accelerators.py -n   # look at the result
-  2. ./generate_accelerators.py                                 # write it
-  3. re-add hand-set keys such as "counts" (see above), or copy back a saved file
-  4. open the LAMMPS page: no "GPU options are not set up" warning, GPU types in the filter
+LAMMPS input checker (admin task)
+=================================
+
+The strategy list and the acceleration report come from lammps-validator. Its directory (with
+env.sh and main.py) is a site setting, in this environment's own site file site/<cluster>.json
+(cluster = lowercased cluster_name in Drona's config.yml; site data, not in git):
+
+  {
+    "validator_dir": "/sw/hprc/sw/lammps-validator"
+  }
+
+LAMMPS_VALIDATOR_DIR in the app's environment overrides it. Without either (or when the directory
+has no env.sh/main.py) the strategy list is empty and the preview's acceleration report says why.
+
+Check it (from LAMMPS/):
+
+  DRONA_CLUSTER=aces python3 -c 'from accel_info import validator_dir; print(validator_dir())'
+
+Example inputs in the file picker
+=================================
+
+The "LAMMPS input file" picker on the create page has an "Examples" button for a fixed directory,
+set in schemas/create.schema.json:
+
+  "defaultPaths": {
+    "Examples": "/sw/hprc/sw/lammps-validator/example-inputs"
+  }
+
+That is where the ACES (TAMU HPRC) lammps-validator keeps its example inputs. Drona shows a button only
+when its directory exists on the cluster, so elsewhere "Examples" is simply not shown.
+
+A site can point the button at its own example inputs, or add more buttons (label: directory; $USER,
+$HOME and other environment variables are expanded), e.g.
+
+  "defaultPaths": {
+    "Examples": "/sw/hprc/sw/lammps-validator/example-inputs",
+    "Site examples": "/opt/lammps/examples",
+    "Group inputs": "/scratch/group/mygroup/lammps"
+  }
+
+This is a change to the environment's schema, so it is undone when the environment is updated; keep
+a note of it. Then hard-refresh the Drona page.

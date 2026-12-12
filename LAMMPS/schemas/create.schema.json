@@ -1,11 +1,11 @@
 {
   "workflowCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "WORKFLOW OPTIONS",
+    "title": "WORKFLOW",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "WORKFLOW OPTIONS",
+      "title": "WORKFLOW",
       "dot": false
     },
     "elements": {
@@ -44,6 +44,14 @@
       "dot": false
     },
     "elements": {
+      "noInputHint": {
+        "type": "staticText",
+        "name": "no_input_hint",
+        "useLabel": false,
+        "allowHtml": true,
+        "condition": "filepicker.",
+        "value": "<div style=\"color:#64748b;font-size:var(--drona-text-caption, 12px)\">Select a LAMMPS input file above to see the acceleration strategies for it.</div>"
+      },
       "GPU_fields": {
         "type": "collapsibleColContainer",
         "title": "Accelerator availability",
@@ -254,7 +262,7 @@
       "preset": "card",
       "title": "MONITORING",
       "dot": false,
-      "summary": "CPU $drona_cpu_monitor · GPU $drona_gpu_monitor"
+      "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s · PVC $drona_pvc_monitor s"
     },
     "elements": {
       "monitoringRow": {
@@ -265,8 +273,12 @@
           },
           "gpuMonitorEnable": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse/elements/drona_monitoringRow/elements/drona_gpuMonitorEnable",
-            "help": "Collect NVIDIA GPU utilization/memory usage in the background while the job runs, viewable as a live chart under Manage. Only for NVIDIA GPUs.",
+            "help": "Record NVIDIA GPU utilization and memory use while the job runs, shown as a live chart under Manage. Pick how often it takes a sample. Only for NVIDIA GPUs.",
             "condition": "!reportjson. && accel_vendor.nvidia"
+          },
+          "pvcMonitorEnable": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring_pvc.json#/drona_monitoringCollapse/elements/drona_monitoringRow/elements/drona_pvcMonitorEnable",
+            "condition": "!reportjson. && gpu_type.pvc"
           }
         }
       }

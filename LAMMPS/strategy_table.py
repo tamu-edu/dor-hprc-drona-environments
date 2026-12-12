@@ -4,7 +4,7 @@
 Reads the lammps-validator strategy list (option_generator.sh: [{"label", "value"}]) on stdin and
 prints {"columns", "rows"}. Each row's value is the validator's JSON string, unchanged, so map.json
 ($reportjson), extract_summary.sh, extract_gpu_type.sh and saved workflows work as with the old
-dropdown. Hardware labels come from accelerators/<cluster>.json, package names from lammps_report.
+dropdown. Hardware labels come from the site file (accel_info.py), package names from lammps_report.
 Entries without "data" (read_file.py messages such as "Please select a file") become one row with
 the message in the build column.
 """
