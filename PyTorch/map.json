@@ -1,0 +1,12 @@
+{
+  "$include": ["drona_cancel_jobs", "drona_cpu_monitor", "drona_gpu_monitor_nvml"],
+  "JOBNAME": "$name",
+  "DRIVER": "!retrieve_driver_contents($drona_create_manage_mode, $drona_cancel_jobs)",
+  "MANAGE": "!retrieve_workflow_actions($drona_create_manage_mode, $drona_delete_workflow, $drona_delete_files, $drona_create_manage_allworkflows, $drona_job_dir)",
+  "DUMMY": "!retrieve_torch_slurm_params($drona_create_manage_mode, $drona_nodes, $drona_gpu, $drona_numgpu, $torch_cpus, $drona_memory, $drona_walltime, $drona_account, $drona_extra_slurm)",
+  "DEVICE": "!retrieve_torch_device($drona_gpu)",
+  "setupEnv": "!setup_torch_env($drona_create_manage_mode, $torch_venv, $torch_venv_path, $drona_gpu)",
+  "CODE": "!prepare_torch_code($drona_create_manage_mode, $torch_project, $torch_entry, $torch_args, $torch_adapt, $drona_gpu, $drona_numgpu, $drona_nodes)",
+  "PVC_MONITOR_START": "!retrieve_pvc_monitor_start($drona_gpu, $drona_pvc_monitor)",
+  "PVC_MONITOR_STOP": "!retrieve_pvc_monitor_stop($drona_gpu, $drona_pvc_monitor)"
+}

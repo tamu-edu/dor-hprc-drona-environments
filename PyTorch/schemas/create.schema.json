@@ -1,0 +1,192 @@
+{
+  "workflowCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "WORKFLOW",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "WORKFLOW",
+      "dot": false
+    },
+    "elements": {
+      "runDestinationFinal": {
+        "$ref": "$DRONA_RUNTIME_DIR/forms/drona_job_destination.json#/drona_runDestinationFinal"
+      },
+      "projectRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "torch_project": {
+            "type": "picker",
+            "label": "Project folder",
+            "name": "torch_project",
+            "remoteLabel": "local",
+            "localLabel": "cluster",
+            "showFiles": "False",
+            "files": "False",
+            "help": "The folder with your training code. When the job is submitted, Drona copies it into the workflow directory (code/) and the job runs that copy, so you can keep editing your project. Data folders (data, datasets) and large files are linked, not copied; output folders (checkpoints, runs, logs, ...) start empty in each run."
+          },
+          "torch_entry": {
+            "type": "dynamicSelect",
+            "label": "Entry point",
+            "name": "torch_entry",
+            "retriever": "retrievers/retrieve_entry_points.sh",
+            "retrieverParams": {
+              "PROJECT": "$torch_project"
+            },
+            "condition": "!torch_project.",
+            "help": "The Python file that starts the training, relative to the project folder. It is started with torchrun: one process per accelerator, with RANK, LOCAL_RANK and WORLD_SIZE set."
+          }
+        }
+      },
+      "argsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "torch_args": {
+            "type": "text",
+            "name": "torch_args",
+            "label": "Arguments (optional)",
+            "placeholder": "e.g. --epochs 10 --batch-size 128 --config configs/base.yaml",
+            "help": "Command-line arguments for the entry point, as you would type them after python train.py."
+          }
+        }
+      },
+      "adaptRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "torch_adapt": {
+            "type": "checkbox",
+            "name": "torch_adapt",
+            "label": "Adapt my code to the accelerator",
+            "value": "Yes",
+            "checked": true,
+            "help": "On Intel GPUs (PVC) and CPU, CUDA-specific calls such as .cuda(), torch.cuda.*, 'cuda' and 'nccl' do not work. Drona then rewrites them in the run's copy of your code to device-neutral calls (drona_torch) and shows every change in the preview (Code changes tab) before you run. Your project folder is never changed. On NVIDIA GPUs nothing needs changing. Untick to run the code exactly as it is."
+          }
+        }
+      },
+      "softwareRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "torch_venv": {
+            "type": "dynamicSelect",
+            "name": "torch_venv",
+            "label": "PyTorch software",
+            "retriever": "retrievers/retrieve_torch_venvs.sh",
+            "retrieverParams": {
+              "GPU": "$drona_gpu"
+            },
+            "autoSelect": "first",
+            "help": "A Python virtual environment with PyTorch for the selected accelerator. The ones you submitted jobs with come first, last used first, and the last one is selected. Then the shared ones of this cluster (newest first), then your own and your groups' ModuLair environments (create_venv; add_venv registers an existing one), and the ones you used before by path. To use another one, choose Other and give its folder; after you submit a job with it, it is in this list. Only environments with a PyTorch build for the accelerator are listed: CUDA for NVIDIA GPUs, xpu for Intel GPUs. If yours is missing, choose Other: Generate says what is wrong."
+          },
+          "torch_venv_path": {
+            "type": "picker",
+            "name": "torch_venv_path",
+            "label": "Virtual environment folder",
+            "localLabel": "Browse",
+            "showFiles": "False",
+            "condition": "torch_venv.path",
+            "help": "The folder of the virtual environment (the one with bin/activate in it). Browse or type the path. Conda environments do not work here."
+          }
+        }
+      }
+    }
+  },
+  "slurmCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "RESOURCES",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "RESOURCES",
+      "dot": false,
+      "summary": "$drona_numgpu × $drona_gpu per node · nodes $drona_nodes · CPUs per node $torch_cpus · memory $drona_memory · run time $drona_walltime · account $drona_account · extra $drona_extra_slurm"
+    },
+    "elements": {
+      "acceleratorRow": {
+        "type": "rowContainer",
+        "elements": {
+          "drona_gpuDropdown": {
+            "type": "dynamicSelect",
+            "label": "Accelerator",
+            "name": "drona_gpu",
+            "retriever": "drona_slurm_gpu_types.sh",
+            "retrieverParams": { "ANY_LABEL": "Any NVIDIA GPU", "VENDORS": "nvidia,intel", "NONE_LAST": "yes" },
+            "help": "Where the training runs: an NVIDIA GPU (CUDA), an Intel GPU (PVC, xpu) or CPU only. \"Any NVIDIA GPU\" starts on whichever type is free first."
+          },
+          "drona_numgpus": {
+            "type": "number",
+            "label": "Accelerators per node",
+            "name": "drona_numgpu",
+            "value": "1",
+            "condition": " !drona_gpu.none && !drona_gpu. ",
+            "help": "One training process runs per accelerator. More than one needs distributed training in your code (DDP or FSDP); Generate checks for it."
+          },
+          "drona_nodes": {
+            "type": "number",
+            "label": "Nodes",
+            "name": "drona_nodes",
+            "value": "1",
+            "help": "More than one node needs distributed training code (DDP or FSDP). The processes on all nodes form one job (torchrun rendezvous on the first node)."
+          }
+        }
+      },
+      "cpuMemTimeRow": {
+        "type": "rowContainer",
+        "elements": {
+          "torch_cpus": {
+            "type": "number",
+            "label": "CPUs per node",
+            "name": "torch_cpus",
+            "placeholder": "8 per accelerator",
+            "help": "Cores on each node for the training processes and their DataLoader workers. Empty: 8 per accelerator (8 on CPU only)."
+          },
+          "drona_memory": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory",
+            "label": "Memory (total)",
+            "help": "Memory for the whole job, all nodes together. Empty: the cluster sets it from the number of cores."
+          },
+          "drona_Walltime": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime"
+          }
+        }
+      },
+      "moreCollapse": {
+        "type": "collapsibleRowContainer",
+        "title": "MORE",
+        "default_state": "collapsed",
+        "layout": {
+          "preset": "card",
+          "title": "MORE",
+          "compact": true,
+          "summary": "account $drona_account · extra $drona_extra_slurm"
+        },
+        "elements": {
+          "accountExtraRow": {
+            "type": "rowContainer",
+            "elements": {
+              "drona_account": {
+                "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_account"
+              },
+              "drona_extraText": {
+                "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_extraText"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "monitoringCollapse": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring_pvc.json#/drona_monitoringCollapse",
+    "title": "MONITORING",
+    "layout": {
+      "preset": "card",
+      "title": "MONITORING",
+      "dot": false,
+      "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s · PVC $drona_pvc_monitor s"
+    }
+  }
+}
