@@ -1,0 +1,6 @@
+name: "AlphaFold-Batch"
+description: "Many AlphaFold 3 predictions in one GPU job with AlphaFast (search and prediction on the GPU): a FASTA list, a list screened against a target protein, or a folder of AlphaFold 3 JSON files. One or more GPUs. Manage shows the progress, a ranking table, the structures and what failed, and can continue an unfinished batch."
+category: "Bio"
+version: "0.1.0"
+author: "Marinus Pennings"
+requires_drona: ">=2.3"

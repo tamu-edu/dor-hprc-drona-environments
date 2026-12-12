@@ -1,0 +1,280 @@
+{
+  "jobDestination": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_job_destination.json#/drona_runDestinationFinal"
+  },
+  "inputCard": {
+    "type": "container",
+    "layout": {
+      "preset": "card",
+      "title": "INPUT",
+      "dot": false,
+      "compact": true
+    },
+    "elements": {
+      "sourceRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "source": {
+            "type": "radioGroup",
+            "style": "button",
+            "name": "afb_source",
+            "label": "Predict",
+            "options": [
+              {
+                "label": "List of proteins (FASTA)",
+                "value": "fasta"
+              },
+              {
+                "label": "Folder of AlphaFold 3 JSON files",
+                "value": "json"
+              }
+            ],
+            "value": "fasta",
+            "help": "List: one FASTA file, every record is one prediction. JSON files: your own AlphaFold 3 inputs, one prediction per file, also with ligands, DNA, RNA or modifications."
+          }
+        }
+      },
+      "fastaRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "afb_source.fasta",
+        "elements": {
+          "fasta": {
+            "type": "picker",
+            "name": "afb_fasta",
+            "label": "Protein list",
+            "help": "FASTA file with one record per prediction, named after the first word of its '>' line. Chains of one complex are separated by ':' (SEQ1:SEQ2; two copies: SEQ:SEQ).",
+            "localLabel": "Cluster",
+            "showFiles": "True",
+            "files": "True",
+            "defaultPaths": {
+              "HOME": "$HOME",
+              "SCRATCH": "/scratch/user/$USER"
+            },
+            "useHPCDefaultPaths": "False",
+            "remoteLabel": "Local"
+          },
+          "screen": {
+            "type": "checkbox",
+            "style": "button",
+            "name": "afb_screen",
+            "label": "Screen against a target",
+            "value": "yes",
+            "compact": true,
+            "help": "Predict every protein of the list together with the same target, to find which ones bind it. The results are ranked by the ipTM between the target and the protein."
+          }
+        }
+      },
+      "targetRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "afb_source.fasta && !afb_screen.",
+        "elements": {
+          "target": {
+            "type": "picker",
+            "name": "afb_target",
+            "label": "Target",
+            "help": "FASTA file with the target protein. Several records, or chains separated by ':', are all part of the target.",
+            "localLabel": "Cluster",
+            "showFiles": "True",
+            "files": "True",
+            "defaultPaths": {
+              "HOME": "$HOME",
+              "SCRATCH": "/scratch/user/$USER"
+            },
+            "useHPCDefaultPaths": "False",
+            "remoteLabel": "Local"
+          }
+        }
+      },
+      "jsonRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "afb_source.json",
+        "elements": {
+          "json": {
+            "type": "picker",
+            "name": "afb_json",
+            "label": "Folder with JSON files",
+            "help": "Every .json file in this folder is one prediction (AlphaFold 3 format, each with its own name). The files are copied to the workflow; the folder is not changed.",
+            "localLabel": "Select",
+            "showFiles": "False",
+            "files": "False",
+            "defaultPaths": {
+              "HOME": "$HOME",
+              "SCRATCH": "/scratch/user/$USER"
+            },
+            "useHPCDefaultPaths": "False"
+          }
+        }
+      },
+      "modelRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "models": {
+            "type": "picker",
+            "name": "afb_models",
+            "label": "Model parameters directory",
+            "help": "The directory with af3.bin (or af3.bin.zst), the model parameters you received from Google DeepMind after registering for AlphaFold 3.",
+            "localLabel": "Select",
+            "showFiles": "False",
+            "files": "False",
+            "defaultPaths": {
+              "HOME": "$HOME",
+              "SCRATCH": "/scratch/user/$USER"
+            },
+            "useHPCDefaultPaths": "False"
+          }
+        }
+      },
+      "weightsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "weights": {
+            "type": "staticText",
+            "name": "afb_weights_note",
+            "label": "",
+            "useLabel": false,
+            "allowHtml": true,
+            "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>No af3.bin yet? Request the AlphaFold 3 weights with the <a href='https://docs.google.com/forms/d/e/1FAIpQLSfWZAgo1aYk0O4MuAXZj8xRQ8DafeFJnldNOnh_13qAx2ceZw/viewform' target='_blank'>AlphaFold 3 Google Form</a>.</div>"
+          }
+        }
+      }
+    }
+  },
+  "settingsCard": {
+    "type": "container",
+    "layout": {
+      "preset": "card",
+      "title": "SETTINGS",
+      "dot": false,
+      "compact": true
+    },
+    "elements": {
+      "settingsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "seeds": {
+            "type": "number",
+            "name": "afb_seeds",
+            "label": "Seeds",
+            "value": "1",
+            "help": "Random seeds per prediction; each gives 5 structures and the best is kept. The prediction time grows with it. 1 is good for a first screen; predict the best ones again with more. A JSON file that lists several seeds keeps its own."
+          },
+          "recycles": {
+            "type": "number",
+            "name": "afb_recycles",
+            "label": "Recycles",
+            "value": "10",
+            "help": "Recycling iterations of the model. AlphaFold 3's default is 10; fewer is faster but less accurate."
+          },
+          "template_date": {
+            "type": "text",
+            "name": "afb_template_date",
+            "label": "Max template date",
+            "value": "",
+            "placeholder": "YYYY-MM-DD (default: today)",
+            "help": "Only templates released on or before this date are used."
+          }
+        }
+      },
+      "licenceRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "licence": {
+            "type": "staticText",
+            "name": "afb_licence_note",
+            "label": "",
+            "useLabel": false,
+            "allowHtml": true,
+            "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>Uses <a href='https://github.com/RomeroLab/alphafast' target='_blank'>AlphaFast</a>, licensed for non-commercial use only (CC-BY-NC-SA 4.0); the results are subject to the AlphaFold 3 Output Terms. Please cite AlphaFast, AlphaFold 3 and MMseqs2-GPU.</div>"
+          }
+        }
+      }
+    }
+  },
+  "resources": {
+    "type": "collapsibleRowContainer",
+    "title": "RESOURCES",
+    "default_state": "collapsed",
+    "layout": {
+      "preset": "card",
+      "title": "RESOURCES",
+      "dot": false,
+      "compact": true,
+      "summary": "GPU $afb_gpu · number $afb_numgpu · run time $drona_walltime · account $drona_account · extra $drona_extra_slurm"
+    },
+    "elements": {
+      "gpuRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "gpu": {
+            "type": "dynamicSelect",
+            "name": "afb_gpu",
+            "label": "GPU type",
+            "retriever": "drona_slurm_gpu_types.sh",
+            "retrieverParams": { "ANY_LABEL": "Any GPU (first available)", "VENDORS": "nvidia", "NONE": "no", "COUNTS": "yes" },
+            "help": "Any GPU starts on whichever is free first. Large complexes need a GPU with more memory. The labels show free GPUs and waiting jobs."
+          },
+          "numgpu": {
+            "type": "number",
+            "name": "afb_numgpu",
+            "label": "Number of GPUs",
+            "value": "1",
+            "help": "On one node. The predictions are divided over the GPUs, so two GPUs take about half the time for a large batch. One is enough for less than about 50 small predictions."
+          },
+          "walltime": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
+            "label": "Run time",
+            "help": "Empty: twice the time Drona expects for these inputs, at least 2 hours. If the job runs out of time, continue it on the Manage page; finished predictions are kept."
+          }
+        }
+      },
+      "accountRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "account": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_account"
+          },
+          "extra": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_extraText"
+          }
+        }
+      }
+    }
+  },
+  "monitoring": {
+    "type": "collapsibleRowContainer",
+    "title": "MONITORING",
+    "default_state": "collapsed",
+    "layout": {
+      "preset": "card",
+      "title": "MONITORING",
+      "dot": false,
+      "compact": true,
+      "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s"
+    },
+    "elements": {
+      "monitoringRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "cpu": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse/elements/drona_monitoringRow/elements/drona_cpuMonitorEnable"
+          },
+          "gpu": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse/elements/drona_monitoringRow/elements/drona_gpuMonitorEnable",
+            "condition": ""
+          }
+        }
+      }
+    }
+  }
+}
