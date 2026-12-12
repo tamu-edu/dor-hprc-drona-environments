@@ -118,17 +118,6 @@
     "last_updated": "2026-12-12",
     "requires_drona": ">=2.3"
   },
-  "HuggingFace": {
-    "name": "HuggingFace",
-    "description": "Hugging Face models on the cluster: inference on your text or a dataset, fine-tuning (full or LoRA, text generation or classification) on one or more GPUs, and downloading models and datasets to scratch. Manage mode like Generic.",
-    "category": "ML",
-    "cluster": "",
-    "organization": "TAMU",
-    "version": "0.1.0",
-    "author": "Marinus Pennings",
-    "last_updated": "2026-12-12",
-    "requires_drona": ">=2.3"
-  },
   "AlphaFold-Batch": {
     "name": "AlphaFold-Batch",
     "description": "Many AlphaFold 3 predictions in one GPU job with AlphaFast (search and prediction on the GPU): a FASTA list, a list screened against a target protein, or a folder of AlphaFold 3 JSON files. One or more GPUs. Manage shows the progress, a ranking table, the structures and what failed, and can continue an unfinished batch.",
