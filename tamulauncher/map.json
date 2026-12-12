@@ -6,5 +6,5 @@
   "DUMMY": "!retrieve_tamulauncher_slurm_params($nodes, $commandspernode, $threads, $drona_memory, $drona_walltime, $drona_account, $drona_extra_slurm)",
   "MODULES": "!retrieve_module_lines($drona_module_list)",
   "NORESTART": "!retrieve_norestart($norestart)",
-  "COMMANDFILE": "!retrieve_commandsfile($commandfile, $drona_create_manage_mode)"
+  "COMMANDFILE": "!retrieve_commandsfile($commandfile, $drona_create_manage_mode, $nodes, $commandspernode, $threads, $commands)"
 }

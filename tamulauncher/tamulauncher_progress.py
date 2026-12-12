@@ -12,7 +12,7 @@ import sys
 KNOWN = {"commands", "done", "node_list", "00_LOCK", "released", "todo"}
 KNOWN_PREFIXES = ("log.", "todo.", "RUNNING.", "signal.")
 
-FONT = "font-family:'Inter',system-ui,sans-serif;font-size:13px;color:#1e293b"
+FONT = "font-family:var(--drona-font-sans, system-ui, sans-serif);font-size:var(--drona-text-data, 13px);color:#1e293b"
 
 
 def count_lines(paths):
@@ -60,11 +60,11 @@ def render(run, status):
         "<div style='display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px'>"
         "<span style='display:inline-flex;align-items:center;gap:6px;font-weight:700;color:%s'>"
         "<span style='width:9px;height:9px;border-radius:50%%;background:%s;display:inline-block'></span>%s</span>"
-        "<span style='font-family:monospace'>%s</span>%s</div>"
+        "<span style='font-family:var(--drona-font-mono, monospace)'>%s</span>%s</div>"
         "<div style='display:flex;align-items:center;gap:10px;margin-top:6px'>"
         "<div style='flex:1;height:8px;border-radius:4px;background:#e2e8f0;overflow:hidden'>"
         "<div style='height:100%%;width:%.1f%%;background:%s'></div></div>"
-        "<span style='font-family:monospace;white-space:nowrap'>%d / %d (%.0f%%)</span></div></div>"
+        "<span style='font-family:var(--drona-font-mono, monospace);white-space:nowrap'>%d / %d (%.0f%%)</span></div></div>"
         % (FONT, colour, colour, html.escape(label), html.escape(run["name"]), nodes, pct, colour, done, total, pct))
 
 
