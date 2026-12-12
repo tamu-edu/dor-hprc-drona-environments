@@ -1,36 +1,25 @@
 {
   "workflowCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "WORKFLOW OPTIONS",
+    "title": "WORKFLOW",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "WORKFLOW OPTIONS",
-      "dot": false
+      "title": "WORKFLOW",
+      "dot": false,
+      "summary": "$version · $mainscript"
     },
     "elements": {
       "runDestinationFinal": {
         "$ref": "$DRONA_RUNTIME_DIR/forms/drona_job_destination.json#/drona_runDestinationFinal"
       },
       "versionDropdown": {
-        "type": "select",
-        "label": "Matlab version",
+        "type": "dynamicSelect",
+        "label": "MATLAB version",
         "name": "version",
-        "help": "You can select your preferred Matlab version here. Typically, we recommend using the latest version",
-        "options": [
-          {
-            "value": "R2023b",
-            "label": "Matlab/R2023b"
-          },
-          {
-            "value": "R2024a",
-            "label": "Matlab/R2024a"
-          },
-          {
-            "value": "R2024b",
-            "label": "Matlab/R2024b"
-          }
-        ]
+        "retriever": "drona_module_versions.sh",
+        "autoSelect": "first",
+        "help": "The MATLAB version to run your script with; the newest is selected by default."
       },
       "ContainerScripts": {
         "type": "rowContainer",
@@ -38,9 +27,9 @@
         "elements": {
           "mainscriptPicker": {
             "type": "picker",
-            "label": "Main Matlab script",
+            "label": "Main MATLAB script",
             "name": "mainscript",
-            "help": "You can select the main script from your local machine or laptop or a location on the cluster. The main script has to be a Matlab file with the .m extension that contains the code you want to run. The script can call Matlab functions defined in other Matlab files",
+            "help": "The .m file to run, on the cluster or uploaded from your computer. It can call functions in other .m files in the same directory or in the MATLABPATH directories below.",
             "remoteLabel": "local",
             "localLabel": "cluster",
             "showFiles": "True",
@@ -51,13 +40,13 @@
           "drona_fileUploader": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_import_upload.json#/drona_ImportUpload/elements/drona_fileUploader",
             "label": "Upload additional scripts and data",
-            "help": "You can upload input data or other Matlab scripts (e.g., functions called from the main Matlab script) here."
+            "help": "Upload input data or other MATLAB files (e.g. functions called from the main script)."
           },
           "matlabpathPicker": {
             "type": "picker",
-            "label": "Optional MATLABPATH",
+            "label": "Extra MATLABPATH directories",
             "name": "matlabpath",
-            "help": "Matlab will search directories defined by environmental variable MATLABPATH for function definitions. If you have directories with Matlab functions your code is using, you can select them here. You can add more than one directory.",
+            "help": "Directories with MATLAB functions your code uses. MATLAB searches them for function definitions; you can select more than one.",
             "localLabel": "select",
             "multiple": "true"
           }
@@ -67,11 +56,11 @@
   },
   "resourcesCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "MATLAB RESOURCES",
+    "title": "RESOURCES",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "MATLAB RESOURCES",
+      "title": "RESOURCES",
       "dot": false,
       "summary": "workers $workers · threads $threads · accelerator $drona_numgpu × $drona_gpu · memory $drona_memory · run time $drona_walltime · account $drona_account · extra $drona_extra_slurm"
     },
@@ -81,17 +70,38 @@
         "elements": {
           "workers": {
             "type": "number",
-            "label": "#workers for parallel processing",
+            "label": "Workers",
             "name": "workers",
-            "help": "If your code uses any Matlab parallel coding constructs (e.g. parfor, spmd, distributed) or calls toolbox functions that do (those function calls typically include a parameter useParallel), you can select the number of workers you want to use here. If you are not sure, leave this value as 0. If you set the number of workers, Drona composer will automatically create a parallel pool for you. Workers and threads have to fit on a single node; they are reduced automatically if they don't.",
+            "help": "Workers in a parallel pool, for parfor, spmd, distributed arrays or toolbox functions with UseParallel. 0: no pool. Workers × threads must fit on one node; they are reduced if they don't.",
             "value": "0"
           },
           "threads": {
             "type": "number",
-            "label": "#comp threads",
+            "label": "Threads",
             "name": "threads",
-            "help": "Matlab automatically executes a large number of Matlab operators and functions (e.g., + *, element-wise operators, etc.) in parallel. If you believe your code can significantly benefit from multi-threading, you can set the number of computational threads here. If you are not sure, just leave the value as 1. Workers x threads cannot exceed the number of cores on a node.",
+            "help": "Cores MATLAB uses for its built-in multithreaded math (matrix operations, element-wise functions), per worker. Leave 1 if you are not sure.",
             "value": "1"
+          }
+        }
+      },
+      "ContainerWorkersNote": {
+        "type": "rowContainer",
+        "elements": {
+          "workersNote_none": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "workersNote_none",
+            "label": "",
+            "condition": "workers.0 || workers.",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">NO POOL</span> <span style=\"color:#64748b\">Your script runs in one MATLAB process. Set workers if it uses parfor or spmd.</span></div>"
+          },
+          "workersNote_pool": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "workersNote_pool",
+            "label": "",
+            "condition": "!workers.0 && !workers.",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">PARALLEL POOL</span> <span style=\"color:#64748b\">The job starts a pool with this many workers before your script runs; parfor and spmd use it.</span></div>"
           }
         }
       },
@@ -101,7 +111,8 @@
           "gpuDropdown": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerGPU/elements/drona_gpuDropdown",
             "label": "GPU",
-            "help": "Matlab provides functionality to offload Matlab code to the GPUs. If your code utilizes this functionality, select the type of GPU to use here. If you are not sure, don't select a GPU. ANY GPU requests a GPU of any available type."
+            "retrieverParams": { "ANY_LABEL": "Any NVIDIA GPU", "VENDORS": "nvidia" },
+            "help": "Only if your code uses MATLAB's GPU functions (gpuArray and GPU-enabled toolbox functions). Any NVIDIA GPU takes whichever NVIDIA GPU type is free first."
           },
           "numgpus": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerGPU/elements/drona_numgpus"
@@ -112,14 +123,10 @@
         "type": "rowContainer",
         "elements": {
           "memory": {
-            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory",
-            "label": "Memory (total)",
-            "help": "Provide the total amount of memory you need to estimate the job needs. It's best to be conservative and request more. If your job tries to use more memory than requested, your job will be killed immediately, and you might lose all intermediate results. The composer will use a default value if you don't enter any value."
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory"
           },
           "Walltime": {
-            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
-            "label": "Run time",
-            "help": "Provide the time you estimate the job will need. It's best to be conservative when requesting wall time. If your job exceeds the requested wall time, your job will be killed immediately, and you might lose all intermediate results. If you don't enter a value, composer will use a default value of 2 hours."
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime"
           }
         }
       },

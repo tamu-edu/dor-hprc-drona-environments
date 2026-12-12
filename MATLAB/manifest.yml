@@ -1,6 +1,6 @@
 name: "MATLAB"
 description: "Generates and submits MATLAB jobs (single node, optional parallel pool and GPU). Manage mode like Generic: workflow actions, job/node picker, a Job Resources card (sstat/seff, CPU/GPU monitoring charts, processes) and logs."
 category: "Scientific"
-version: "2.0.0"
-requires_drona: ">=2.0"
+version: "2.1.0"
+requires_drona: ">=2.3"
 author: "Marinus Pennings"

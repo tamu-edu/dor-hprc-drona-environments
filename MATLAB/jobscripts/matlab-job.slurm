@@ -7,7 +7,7 @@
 [EXTRA]
 
 module purge
-module load Matlab/[fversion]
+module load [fversion]
 [matlabpath]
 
 # usage log shared with matlabsubmit (same format)
