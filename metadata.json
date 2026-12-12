@@ -3,21 +3,21 @@
     "name": "MATLAB",
     "description": "Generates and submits MATLAB jobs (single node, optional parallel pool and GPU). Manage mode like Generic: workflow actions, job/node picker, a Job Resources card (sstat/seff, CPU monitoring chart, processes) and logs.",
     "category": "Scientific",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "author": "Marinus Pennings",
-    "last_updated": "2026-11-03",
-    "requires_drona": ">=2.0"
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
   },
   "tamulauncher": {
     "name": "tamulauncher",
-    "description": "Runs a large number of sequential or multi-threaded commands (one per line in a commands file) in a single job, spread over one or more nodes. Manage mode like Generic: workflow actions, a command progress card, job/node picker, a Job Resources card (sstat/seff, CPU monitoring charts, processes) and logs.",
+    "description": "Runs a large number of sequential or multi-threaded commands (one per line, typed in or from a commands file) in a single job, spread over one or more nodes. Manage mode like Generic: workflow actions, a command progress card, job/node picker, a Job Resources card (sstat/seff, CPU monitoring charts, processes) and logs.",
     "category": "Scientific",
     "cluster": "",
     "organization": "TAMU",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "author": "Marinus Pennings",
-    "last_updated": "2026-11-03",
-    "requires_drona": ">=2.0"
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
   },
   "Generic": {
     "name": "Generic",
@@ -25,10 +25,10 @@
     "category": "General",
     "cluster": "",
     "organization": "TAMU",
-    "version": "3.1.0",
+    "version": "3.2.0",
     "author": "Marinus Pennings",
-    "last_updated": "2026-11-03",
-    "requires_drona": ">=2.1"
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
   },
   "Abaqus": {
     "name": "Abaqus",
@@ -36,21 +36,21 @@
     "category": "Scientific",
     "cluster": "ACES",
     "organization": "TAMU",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "author": "Marinus Pennings",
-    "last_updated": "2026-11-13",
-    "requires_drona": ">=2.0"
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
   },
   "AlphaFold": {
     "name": "AlphaFold",
-    "description": "AlphaFold 2 (ParaFold full_dbs or reduced_dbs) and AlphaFold 3 structure prediction, run as a CPU job (MSA) followed by a GPU job. Manage mode shows the Slurm jobs, pipeline timeline, logs, results summary, PAE / structure viewers, download bundle and a GPU-stage re-run.",
+    "description": "AlphaFold 2 (ParaFold full_dbs or reduced_dbs) and AlphaFold 3 structure prediction. Standard runs use a CPU job (MSA) followed by a GPU job; on clusters with AlphaFast, AlphaFold 3 can also run as one GPU job with a faster MSA search (non-commercial use only). Manage mode shows the Slurm jobs, pipeline timeline, logs and, once finished, the PAE / structure viewers.",
     "category": "Bio",
     "cluster": "TAMU",
     "organization": "TAMU",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "author": "Marinus Pennings",
-    "last_updated": "2026-11-07",
-    "requires_drona": ">=2.0"
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
   },
   "LAMMPS": {
     "name": "LAMMPS",
@@ -58,10 +58,10 @@
     "category": "Scientific",
     "cluster": "ACES",
     "organization": "TAMU",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "author": "Richard Lawrence",
-    "last_updated": "2026-11-03",
-    "requires_drona": ">=2.0"
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
   },
   "Python": {
     "name": "Python",
@@ -69,10 +69,10 @@
     "category": "General",
     "cluster": "",
     "organization": "TAMU",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "author": "",
-    "last_updated": "2026-11-03",
-    "requires_drona": ">=2.0"
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
   },
   "R": {
     "name": "R",
@@ -80,10 +80,10 @@
     "category": "Scientific",
     "cluster": "ACES",
     "organization": "TAMU",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "author": "Marinus Pennings",
-    "last_updated": "2026-11-13",
-    "requires_drona": ">=2.0"
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
   },
   "PyTorch-Lightning": {
     "name": "PyTorch-Lightning",
@@ -91,10 +91,10 @@
     "category": "ML",
     "cluster": "",
     "organization": "TAMU",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "author": "",
-    "last_updated": "2026-11-01",
-    "requires_drona": ">=2.0"
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
   },
   "WorkflowHistory": {
     "name": "WorkflowHistory",
@@ -106,5 +106,38 @@
     "author": "",
     "last_updated": "2026-11-01",
     "requires_drona": ">=2.0"
+  },
+  "PyTorch": {
+    "name": "PyTorch",
+    "description": "Runs your own PyTorch training script with torchrun on NVIDIA GPUs, Intel GPUs (PVC) or CPU, one or more nodes; adapts CUDA-specific calls for Intel GPUs and CPU in the run's copy of the code (changes shown in the preview). Manage mode like Generic.",
+    "category": "ML",
+    "cluster": "",
+    "organization": "TAMU",
+    "version": "0.1.0",
+    "author": "Marinus Pennings",
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
+  },
+  "HuggingFace": {
+    "name": "HuggingFace",
+    "description": "Hugging Face models on the cluster: inference on your text or a dataset, fine-tuning (full or LoRA, text generation or classification) on one or more GPUs, and downloading models and datasets to scratch. Manage mode like Generic.",
+    "category": "ML",
+    "cluster": "",
+    "organization": "TAMU",
+    "version": "0.1.0",
+    "author": "Marinus Pennings",
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
+  },
+  "AlphaFold-Batch": {
+    "name": "AlphaFold-Batch",
+    "description": "Many AlphaFold 3 predictions in one GPU job with AlphaFast (search and prediction on the GPU): a FASTA list, a list screened against a target protein, or a folder of AlphaFold 3 JSON files. One or more GPUs. Manage shows the progress, a ranking table, the structures and what failed, and can continue an unfinished batch.",
+    "category": "Bio",
+    "cluster": "",
+    "organization": "TAMU",
+    "version": "0.1.0",
+    "author": "Marinus Pennings",
+    "last_updated": "2026-12-12",
+    "requires_drona": ">=2.3"
   }
 }
