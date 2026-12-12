@@ -9,10 +9,15 @@
 module purge
 module load WebProxy [MODULES]
 [GPU_MONITOR_START]
+[PVC_MONITOR_START]
 [CPU_MONITOR_START]
 # ADD YOUR COMMANDS BELOW
+[COMMANDS]
 
 [IMPORTSCRIPT]
+DRONA_EXIT=$?  # result of the last command: the job fails when it fails
 
 [GPU_MONITOR_STOP]
+[PVC_MONITOR_STOP]
 [CPU_MONITOR_STOP]
+exit $DRONA_EXIT
