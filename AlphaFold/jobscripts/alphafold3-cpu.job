@@ -60,8 +60,10 @@ singularity exec \
   --json_path=/root/af_input/$AF3_INPUT_FILE \
   --db_dir=/root/public_databases \
   --output_dir=/root/af_output
+af_status=$?   # a failed MSA must fail this job, so that the GPU stage does not start
 
 [CPU_MONITOR_STOP]
+exit $af_status
 
   
   

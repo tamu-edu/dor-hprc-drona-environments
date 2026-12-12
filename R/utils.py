@@ -8,7 +8,7 @@ from pathlib import Path
 
 from drona_utils import (drona_add_additional_file, drona_add_error, drona_add_mapping, drona_add_note,
                          drona_add_warning)
-from drona_runtime_utils import cluster_max_cores, retrieve_slurm_params
+from drona_runtime_utils import cluster_max_cores, drona_cluster_name, retrieve_slurm_params
 
 # A version is the full "module load" argument, e.g. "GCC/14.3.0 OpenMPI/5.0.8 R_tamu/4.5.2",
 # from module_versions/<cluster>.json (see configuration/README)
@@ -25,7 +25,7 @@ def retrieve_driver_contents(mode, cancel_jobs=""):
         file_path = base / "drivers/driver-manage.sh"
     else:
         file_path = base / "drivers/driver-create.sh"
-        drona_add_additional_file("jobscripts/r-job.slurm", "Job Script")
+        drona_add_additional_file("jobscripts/r-job.slurm", "Job Script", preview_order=1)
         drona_add_additional_file("jobscripts/drona_r_monitor.py", "R Worker Monitor", preview_order=-1,
                                   name=".drona/drona_r_monitor.py")
 
@@ -52,7 +52,7 @@ def _many_layout(runnodes, runspernode, threads, nruns, warn=True):
     c = _int(_clean(runspernode), 0)
     say = drona_add_warning if warn else (lambda msg: None)
     if nruns and n > nruns:
-        say(f"#nodes reduced from {n} to {nruns}: there are only {nruns} runs.")
+        say(f"Nodes reduced from {n} to {nruns}: there are only {nruns} runs.")
         n = nruns
     need = -(-nruns // n) if nruns else 0          # runs per node when all run at once
     maxcores = cluster_max_cores()
@@ -116,7 +116,7 @@ def retrieve_r_slurm_params(parallel, workers, threads, runnodes, runspernode, m
                 t = max(maxcores // 2, 1)
                 fit = maxcores // t - 1
                 drona_add_warning(f"Threads per R process reduced to {t}, so at least one worker fits on a node.")
-            drona_add_warning(f"A {parallel.upper()} cluster runs on a single node: #workers reduced from {w} to {fit} "
+            drona_add_warning(f"A {parallel.upper()} cluster runs on a single node: workers reduced from {w} to {fit} "
                               f"({maxcores} cores per node, {t} per R process including the main process). "
                               f"Use MPI for more workers.")
             w = fit
@@ -135,7 +135,7 @@ def retrieve_r_slurm_params(parallel, workers, threads, runnodes, runspernode, m
 
 
 def _cluster_versions():
-    cluster = subprocess.run(["/sw/local/bin/clustername"], capture_output=True, text=True, check=False).stdout.strip()
+    cluster = drona_cluster_name()
     try:
         with open(MODULE_VERSIONS_DIR / (cluster + ".json")) as f:
             return [o["value"] for o in json.load(f) if o.get("value")]
@@ -152,8 +152,9 @@ def retrieve_r_module(version=""):
     if not version:
         versions = _cluster_versions()
         if not versions:
-            drona_add_error("No R versions are configured for this cluster. Ask HPRC to run "
-                            "configuration/generate_module_versions.py for the R environment.")
+            drona_add_error("No R versions are configured for this cluster. Ask your cluster's support staff to run "
+                            "runtime_support/configuration/generate_module_versions.py R_tamu "
+                            "with -o set to the R environment's module_versions directory.")
             return ""
         version = versions[0]
     if not MODULE_LIST.match(version):
@@ -213,7 +214,7 @@ def _run_args(runs, runargs, runfile):
         args = _arg_lines(runargs)
         return args, "Arguments per run", "" if args else "No runs: Arguments per run has no lines with arguments."
     n = _int(_clean(runs), 0)
-    return [""] * n, "#runs", "" if n else "Set #runs, or give arguments per run."
+    return [""] * n, "Runs", "" if n else "Set Runs, or give arguments per run."
 
 
 def many_runs(script, runs, runargs, runfile, runnodes, runspernode, threads):
@@ -232,7 +233,7 @@ def many_runs(script, runs, runargs, runfile, runnodes, runspernode, threads):
     lines = ["DRONA_R_RUN=%d Rscript %s%s > %s/run-%d.log 2>&1" % (i, script, (" " + a) if a else "", RUNS_LOG_DIR, i)
              for i, a in enumerate(args, 1)]
     drona_add_additional_file(content="\n".join(lines) + "\n", name=RUNS_FILE,
-                              preview_name="Runs (%d)" % len(lines), preview_order=1)
+                              preview_name="Runs (%d)" % len(lines), preview_order=2)
     if lines:
         drona_add_note(f"{len(lines)} runs from {source}, {per_node} at the same time per node.")
     return ("# MANY RUNS: tamulauncher runs every line of %s, %d at the same time per node. Each run's output\n"
@@ -299,7 +300,7 @@ def _first_lines(pattern, lines, group=1):
 def _library_table(version):
     """Library directories and personal library for an R version, from module_versions/<cluster>.libs.json
     (configuration/generate_r_libraries.py); None when the file or the version is missing."""
-    cluster = subprocess.run(["/sw/local/bin/clustername"], capture_output=True, text=True, check=False).stdout.strip()
+    cluster = drona_cluster_name()
     try:
         with open(MODULE_VERSIONS_DIR / (cluster + ".libs.json")) as f:
             table = json.load(f)
@@ -386,7 +387,7 @@ def check_script(path, version="", rlibs="", parallel="", threads=""):
             f"starts more workers than the job has and they slow each other down. Use "
             + ("as.integer(Sys.getenv(\"DRONA_R_THREADS\")) instead (the threads per run on this form)."
                if parallel == "many" else
-               "as.integer(Sys.getenv(\"DRONA_R_WORKERS\")) instead (the #workers on this form)."))
+               "as.integer(Sys.getenv(\"DRONA_R_WORKERS\")) instead (Workers on this form)."))
 
     if parallel == "many":
         if par or (dopar and registered):
@@ -401,11 +402,11 @@ def check_script(path, version="", rlibs="", parallel="", threads=""):
         drona_add_warning(
             f"{name} looks parallel ({first[0]} on line {first[1]}), but \"How your script runs in parallel\" is NONE, so all of it "
             f"runs on {_cores(threads)}. Select SOCK (makeCluster/parLapply, doParallel, future "
-            f"multisession), OTHER (mclapply, doMC, future multicore) or MPI, and set #workers.")
+            f"multisession), OTHER (mclapply, doMC, future multicore) or MPI, and set Workers.")
     elif parallel != "none" and not par and not dopar:
         drona_add_note(
             f"No parallel code found in {name} (makeCluster, mclapply, foreach %dopar%, future, BiocParallel, ...), "
-            f"so the #workers cores may stay idle"
+            f"so the Workers cores may stay idle"
             + (" unless the parallel code is in a sourced file." if sources else ". If the script runs serially, "
                "select NONE, or MANY RUNS to run it many times."))
     elif parallel == "mpi" and par and not any(MPI_CODE.search(l) for l in code):

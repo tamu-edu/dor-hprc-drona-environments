@@ -1,11 +1,11 @@
 {
   "workflowCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "WORKFLOW OPTIONS",
+    "title": "WORKFLOW",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "WORKFLOW OPTIONS",
+      "title": "WORKFLOW",
       "dot": false
     },
     "elements": {
@@ -16,14 +16,31 @@
         "$ref": "$DRONA_RUNTIME_DIR/forms/drona_module_picker.json#/drona_Modules",
         "module_db_root": "/var/www/ood/apps/sys/dor-hprc-drona-composer-prod/environments/Generic/modules"
       },
-      "ImportUpload": {
+      "commands": {
+        "type": "codeEditor",
+        "name": "drona_commands",
+        "label": "Commands (optional)",
+        "language": "bash",
+        "rows": 8,
+        "help": "The commands your job runs, added to the job script. Commands from an inserted file run after these. You can still edit the job script in the preview.",
+        "placeholder": "Type the commands your job runs, insert them from a file below, or both. Or leave both empty and write them in the job script in the preview."
+      },
+      "insertScriptRow": {
         "type": "rowContainer",
         "label": "",
         "elements": {
           "drona_Script": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_import_upload.json#/drona_ImportUpload/elements/drona_Script",
-            "showHidden": "false"
-          },
+            "showHidden": "false",
+            "label": "Insert commands from a file (optional)",
+            "help": "A script on the cluster whose commands are added to the job script. Its commands run after the ones typed above. Its #SBATCH lines are ignored there: set those under RESOURCES."
+          }
+        }
+      },
+      "uploadRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
           "drona_fileUploader": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_import_upload.json#/drona_ImportUpload/elements/drona_fileUploader"
           }
@@ -33,8 +50,14 @@
   },
   "slurmCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "SLURM OPTIONS",
+    "title": "RESOURCES",
     "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "RESOURCES",
+      "dot": false,
+      "summary": "tasks $drona_tasks · CPUs per task $drona_cpus · nodes $drona_nodes · accelerator $drona_numgpu × $drona_gpu · memory $drona_memory · run time $drona_walltime · account $drona_account · reservation $drona_reservation · extra $drona_extra_slurm"
+    },
     "elements": {
       "drona_ContainerTasks": {
         "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerTasks"
@@ -42,26 +65,54 @@
       "drona_ContainerGPU": {
         "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerGPU"
       },
-      "drona_ContainerAdditional": {
-        "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional"
+      "memoryTimeRow": {
+        "type": "rowContainer",
+        "elements": {
+          "drona_memory": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory"
+          },
+          "drona_Walltime": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime"
+          }
+        }
       },
-      "drona_ContainerTraining": {
-        "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_ContainerTraining"
+      "moreCollapse": {
+        "type": "collapsibleRowContainer",
+        "title": "MORE",
+        "default_state": "collapsed",
+        "layout": {
+          "preset": "card",
+          "title": "MORE",
+          "compact": true,
+          "summary": "account $drona_account · extra $drona_extra_slurm · reservation $drona_reservation"
+        },
+        "elements": {
+          "accountExtraRow": {
+            "type": "rowContainer",
+            "elements": {
+              "drona_account": {
+                "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_account"
+              },
+              "drona_extraText": {
+                "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_extraText"
+              }
+            }
+          },
+          "drona_ContainerTraining": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_ContainerTraining"
+          }
+        }
       }
-    },
-    "layout": {
-      "preset": "card",
-      "title": "SLURM OPTIONS",
-      "dot": false
     }
   },
   "monitoringCollapse": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse",
-    "title": "MONITORING OPTIONS",
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring_pvc.json#/drona_monitoringCollapse",
+    "title": "MONITORING",
     "layout": {
       "preset": "card",
-      "title": "MONITORING OPTIONS",
-      "dot": false
+      "title": "MONITORING",
+      "dot": false,
+      "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s · PVC $drona_pvc_monitor s"
     }
   }
 }

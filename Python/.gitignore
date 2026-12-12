@@ -1,0 +1,4 @@
+# Per-cluster site files are site data, written by hand on each cluster (see configuration/README);
+# never commit them.
+site/*.json
+__pycache__/

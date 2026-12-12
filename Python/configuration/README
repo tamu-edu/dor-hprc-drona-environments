@@ -1,0 +1,22 @@
+Python site file (admin task)
+=============================
+
+The Python environment list shows the cluster's shared (site-wide) virtual environments after the
+user's own. Their directory is a site setting, in this environment's site file site/<cluster>.json
+(cluster = lowercased cluster_name in Drona's config.yml; site data, not in git):
+
+  {
+    "shared_venvs_dir": "/sw/hprc/sw/Python/virtualenvs"
+  }
+
+Layouts (both may be used in one directory; a venv is a directory with bin/activate):
+  <shared_venvs_dir>/<version>/<env>          a Python module, e.g. 3.12.3/hpc_ai_env
+  <shared_venvs_dir>/<tool>/<version>/<env>   e.g. intelpython/2024.1.0_814/intel-ai-python-env
+The modules the job loads come from the venv's pyvenv.cfg when it was made with an EasyBuild Python
+(home .../Python/3.12.3-GCCcore-13.3.0/bin -> GCCcore/13.3.0 Python/3.12.3), else <tool>/<version>.
+PYTHON_SHARED_VENVS_DIR in the app's environment overrides it. Without either the list has no
+shared environments.
+
+Check it (from Python/):
+
+  DRONA_CLUSTER=aces python3 get_python_versions.py | head

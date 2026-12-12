@@ -1,0 +1,63 @@
+#!/bin/bash
+
+#SBATCH --job-name=[AFB_JOBNAME]
+#SBATCH --time=[TIME]
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=[CPUS]
+#SBATCH --mem=[MEM]
+[PARTITION]
+#SBATCH --output=out.%j
+#SBATCH --error=error.%j
+#DRONA label: AlphaFold batch (GPU)
+[EXTRA]
+
+# Many AlphaFold 3 predictions with AlphaFast: search (MMseqs2) and prediction on the GPU.
+# Finished predictions are skipped, so submitting this job again goes on where it stopped.
+# AlphaFast is licensed for non-commercial use (CC-BY-NC-SA 4.0); the results are subject to the
+# AlphaFold 3 Output Terms of Use.
+
+[AFB_MODULES]
+
+########## SHARED RESOURCES (this cluster) ##########
+AFAST_IMAGE=[AFAST_SIF]
+AFAST_DATABASES_DIR=[AFAST_DB]
+AFAST_MMSEQS_DIR=[AFAST_MMSEQS_DB]
+
+########## SETTINGS ##########
+AF3_MODEL_PARAMETERS_DIR=[AFB_MODELS]
+num_recycles=[AFB_RECYCLES]
+max_template_date=[AFB_TEMPLATE_DATE]
+inputs_per_search=200      # each GPU searches and predicts its inputs in parts of this size
+
+########## RUN ##########
+[CPU_MONITOR_START]
+[GPU_MONITOR_START]
+
+# Temporary files on the node's own disk (much faster than the shared file system)
+AFAST_TMP=${TMPDIR:-/tmp}/alphafast_$SLURM_JOB_ID
+mkdir -p "$AFAST_TMP"
+trap 'rm -rf "$AFAST_TMP"' EXIT
+
+# Attention settings for the GPU this job got: CUDA capability 7.x needs XLA attention and a workaround flag;
+# Ampere and newer use Triton flash attention.
+gpu_cc=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader -i 0 2>/dev/null | tr -d ' ')
+attention=triton
+xla_flags=--xla_gpu_enable_triton_gemm=false
+if [ -n "$gpu_cc" ] && [ "${gpu_cc%%.*}" -lt 8 ] 2>/dev/null; then
+    attention=xla
+    xla_flags=--xla_disable_hlo_passes=custom-kernel-fusion-rewriter
+fi
+nvidia-smi -L
+
+# --cpus: shared by the GPUs of this job
+python3 .drona/run_batch.py --inputs inputs --output output \
+    --image "$AFAST_IMAGE" --db "$AFAST_DATABASES_DIR" --mmseqs-db "$AFAST_MMSEQS_DIR" \
+    --models "$AF3_MODEL_PARAMETERS_DIR" --tmp "$AFAST_TMP" --cpus "$SLURM_CPUS_PER_TASK" \
+    --recycles "$num_recycles" --template-date "$max_template_date" --part "$inputs_per_search" \
+    --attention "$attention" --xla-flags="$xla_flags"
+status=$?
+
+[GPU_MONITOR_STOP]
+[CPU_MONITOR_STOP]
+exit $status

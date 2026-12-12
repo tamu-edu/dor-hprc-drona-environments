@@ -1,0 +1,13 @@
+#!/bin/bash
+# Options for "MSA search": Standard always; "Fast (GPU)" only on a cluster with AlphaFast set up,
+# i.e. with alphafast/<cluster>.json (see configuration/generate_alphafast_site.py and utils._alphafast_site).
+# Cluster name: DRONA_CLUSTER, set by Drona (cluster_name in config.yml).
+cluster="${DRONA_CLUSTER:-}"
+cluster="${cluster,,}"
+env_dir="$(dirname "$(dirname "$(readlink -f "$0")")")"
+
+out='{ "label": "Standard", "value": "standard" }'
+if [ -n "$cluster" ] && [[ "$cluster" =~ ^[a-z0-9_-]+$ ]] && [ -s "$env_dir/alphafast/$cluster.json" ]; then
+    out="$out, { \"label\": \"Fast (GPU)\", \"value\": \"alphafast\" }"
+fi
+echo "[ $out ]"

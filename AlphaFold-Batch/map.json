@@ -1,0 +1,10 @@
+{
+  "$include": ["drona_cancel_jobs", "drona_cpu_monitor"],
+  "JOBNAME": "$name",
+  "DRIVER": "!retrieve_driver_contents($drona_create_manage_mode)",
+  "MAKE_INPUTS": "!retrieve_batch($drona_create_manage_mode, $name, $afb_source, $afb_fasta, $afb_screen, $afb_target, $afb_json, $afb_models, $afb_seeds, $afb_recycles, $afb_template_date, $afb_gpu, $afb_numgpu, $drona_walltime, $drona_account, $drona_extra_slurm)",
+  "GPU_MONITOR_START": "!retrieve_gpu_monitor_start_nvml('gpu', $drona_gpu_monitor)",
+  "GPU_MONITOR_STOP": "!retrieve_gpu_monitor_stop('gpu', $drona_gpu_monitor)",
+  "CONTINUE": "!retrieve_continue($drona_create_manage_mode, $afb_continue, $drona_job_dir, $drona_workflow_status, $afb_continue_gpu, $afb_continue_time)",
+  "MANAGE": "!retrieve_workflow_actions($drona_create_manage_mode, $drona_delete_workflow, $drona_delete_files, $drona_create_manage_allworkflows, $drona_job_dir)"
+}

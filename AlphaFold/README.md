@@ -1,7 +1,8 @@
 # AlphaFold (Drona environment)
 
 Runs AlphaFold 2 (ParaFold: CPU job for the genetic search, then GPU job for the prediction,
-or one GPU job with the reduced databases) and AlphaFold 3 (CPU data pipeline + GPU inference).
+or one GPU job with the reduced databases) and AlphaFold 3 (CPU data pipeline + GPU inference, or with **MSA search: Fast** one GPU job that runs
+the MSA search on the GPU with [AlphaFast](https://github.com/RomeroLab/alphafast), MMseqs2-GPU).
 The Manage page shows the job timeline, a results summary, the structure/PAE viewers, and can
 re-run the GPU stage.
 
@@ -10,8 +11,7 @@ re-run the GPU stage.
 - `schema.json`, `schemas/`: create and manage forms; `map.json`, `utils.py`: preview logic
 - `jobscripts/`, `drivers/`: Slurm job files and the create/manage driver scripts
 - `retriever_scripts/`: retrievers for the form and the Manage cards (referenced as
-  `retriever_scripts/<name>` in the schemas). `list_accounts` stays in the top directory because the
-  shared account field (`drona_slurm_resources.json`) looks it up there by name.
+  `retriever_scripts/<name>` in the schemas).
   `retriever_scripts/af_results.py` holds the shared lookups (newest AF2 result / AF3 prediction directory,
   no recursive globs) and the viewer matrix shrinking (max 500 x 500 cells, block maximum).
 - `rerun_gpu_stage.py`, `make_af_bundle.py`: helpers the Manage actions run; `af_viewer.js`, `af3_viewer.js`:
@@ -51,14 +51,37 @@ Both files contain the same four settings. Change them in **both**:
 
 The model weights (`af3.bin` / `af3.bin.zst`) are per user (license) and picked in the form.
 
-### 3. GPU types: `utils.py` and `retriever_scripts/retrieve_gpus`
+### 2b. AlphaFold 3 Fast (AlphaFast): site file `alphafast/<cluster>.json`
 
-The same list exists in two places. Keep them in step:
+Written per cluster by an admin with `configuration/generate_alphafast_site.py` (see `configuration/README`):
+`sif` (AlphaFast image, pinned to the dated file), `db` (AlphaFast databases) and `mmseqs_db` (MMseqs2-GPU
+databases, `<db>/mmseqs`). Site data, not in git. A cluster without a file gets a preview error when Fast is
+chosen. The job file is `jobscripts/alphafast.job` (one GPU job); it records the image
+and databases in `.drona/af_pipeline`, which the Manage timeline and summary read. On a GPU-only cluster this is
+the only AlphaFold 3 pipeline that runs. Default walltime 4 h and 16 CPUs / 128G (`GPU_STAGE`, tests in
+md-files/alphafast-tests).
+Memory per cluster: an optional `"mem"` in the site file (e.g. `"240G"`) replaces the 128G for the Fast GPU
+job; write it with `generate_alphafast_site.py --cluster <name> --mem 240G` (kept on later runs,
+`--mem default` removes it). An invalid value falls back to 128G. Reason (2PV7 tests, 2026-12-05): ACES jobs peak
+at 51–84 GB, but on FASTER (A40) at ~113 GiB; at 128G one MMseqs2 step (mgnify `result2msa`) ran 19× slower
+(job 58 min, the database file pages count against the memory limit and were re-read from Lustre), at 240G the
+job took 12 min. Set it on FASTER (check the GPU nodes' memory with `sinfo -p gpu -o "%N %m %G"` first).
+Re-run (Manage): `alphafast.job` is submitted again with `AFAST_RERUN=1`, which
+predicts on the run's `<name>/<name>_data.json` with the same image, into `<name>_rerun_<job id>/`
+(AlphaFast's prediction-only call overwrites its `--output_dir`, so each re-run gets its own). Fast runs
+created before this have no `AFAST_RERUN` line and are not offered a re-run.
+RNA chains: searched on the CPU with nhmmer from the image. AlphaFast can use MMseqs2 RNA databases instead
+(still CPU, faster than nhmmer) via `--rna_mmseqs_db_dir`; none are installed yet.
 
-- `retriever_scripts/retrieve_gpus`: a `case` line per cluster with the GPU types for the form dropdown
-  (`value:Label` pairs, value = lower-case Slurm GRES name). The labels add free GPUs (`sinfo`) and
-  pending jobs per type (`squeue`).
-- `utils.py` `CLUSTER_GPU_TYPES`: the same GPU types (upper-case), for the AF3 size hint.
+### 3. GPU types: from the Drona site file
+
+The GPU dropdown lists the cluster's NVIDIA GPU types from Drona's site file
+(`<site_dir>/<cluster>/slurm_gpu_types.json`, written when Drona is set up; see "Site files" in
+Drona's installation docs), read by the shared
+retriever `drona_slurm_gpu_types.sh` (retrieverParams in `schemas/create.schema.json`). The labels add
+free GPUs (`sinfo`) and pending jobs per type (`squeue`), left out when Slurm doesn't answer within 1 s.
+Nothing to edit in this environment for a new cluster or GPU type, except:
+
 - `utils.py` `AF3_GPU_TOKEN_LIMITS`: approximate AF3 input size (tokens) per GPU type, for the preview
   size hint. Add new GPU types.
 
@@ -70,7 +93,7 @@ The AF3 GPU job chooses its attention settings at run time from the GPU it got
 (`nvidia-smi --query-gpu=compute_cap`): XLA attention + the XLA workaround flag on CUDA capability
 7.x, Triton flash attention otherwise. No per-GPU setting is needed.
 
-The re-run card (`retriever_scripts/retrieve_rerun_gpus`) reuses `retriever_scripts/retrieve_gpus` and needs no change.
+The re-run card (`retriever_scripts/retrieve_rerun_gpus`) uses the same shared retriever and needs no change.
 
 ### 4. AlphaFold 2 databases and example files: `utils.py`, `schemas/create.schema.json`
 
@@ -87,10 +110,10 @@ Sets `AF_BASE`, `LD_LIBRARY_PATH` and `PYTHONPATH` to HPRC EasyBuild paths (Pyth
 SciPy-bundle). Point them at a Python 3 with NumPy on the new cluster (or replace the block
 with the matching `module load`).
 
-### 6. Accounts: `list_accounts`
+### 6. Accounts: nothing to change
 
-Calls HPRC's `list_accounts.py`. Replace it with a command that prints the user's Slurm
-accounts in the same format (see the composer's account dropdown), e.g. from `sacctmgr`.
+The Account field comes from Drona's shared `drona_list_accounts.sh`, which uses plain Slurm
+(`sacctmgr`, accounts on this cluster, default account first).
 
 ### 7. Links to result files: `retriever_scripts/retrieve_af_pickle_plots.sh`, `retriever_scripts/retrieve_af_bundle.sh`
 

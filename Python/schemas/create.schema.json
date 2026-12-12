@@ -1,11 +1,11 @@
 {
   "workflowCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "WORKFLOW OPTIONS",
+    "title": "WORKFLOW",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "WORKFLOW OPTIONS",
+      "title": "WORKFLOW",
       "dot": false
     },
     "elements": {
@@ -18,21 +18,22 @@
         "elements": {
           "versionSelect": {
             "type": "select",
-            "label": "Python Environment",
+            "label": "Python environment",
             "name": "versionSelect",
-            "help": "Select the environment type.",
+            "value": "module",
+            "help": "Where Python and its packages come from: a virtual environment (yours or shared), or a Python module.",
             "options": [
               {
                 "value": "private",
-                "label": "Private virtual env"
+                "label": "Private virtual environment"
               },
               {
                 "value": "create",
-                "label": "Create new private virtual env"
+                "label": "Create a new private virtual environment"
               },
               {
                 "value": "shared",
-                "label": "Shared virtual env"
+                "label": "Shared virtual environment"
               },
               {
                 "value": "module",
@@ -42,9 +43,9 @@
           },
           "createEnvName": {
             "type": "text",
-            "label": "Name of virtual env",
+            "label": "Name of the virtual environment",
             "name": "createEnvName",
-            "help": "Enter a unique name for your new environment. Use only letters, numbers, hyphens, or underscores. Spaces and special characters are not allowed.",
+            "help": "Enter a unique name for your new virtual environment. Use only letters, numbers, hyphens, or underscores. Spaces and special characters are not allowed.",
             "value": "",
             "condition": "versionSelect.create"
           },
@@ -83,19 +84,57 @@
           },
           "currentEnvDropdown": {
             "type": "dynamicSelect",
-            "label": "My environments",
+            "label": "My virtual environments",
             "name": "currentEnvDropdown",
-            "help": "Choose from your currently existing environments.",
+            "help": "Choose one of your existing virtual environments.",
             "condition": "versionSelect.private",
             "retriever": "get_current_env.sh"
           },
           "sharedEnvDropdown": {
             "type": "dynamicSelect",
-            "label": "Shared environments",
+            "label": "Shared virtual environments",
             "name": "sharedEnvDropdown",
-            "help": "Shared environments.",
+            "help": "Virtual environments shared with you or your group.",
             "condition": "versionSelect.shared",
             "retriever": "get_python_versions.sh"
+          }
+        }
+      },
+      "ContainerVersionNote": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "pythonEnvNote_module": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "pythonEnvNote_module",
+            "label": "",
+            "condition": "versionSelect.module",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">PYTHON MODULE</span> <span style=\"color:#64748b\">The cluster's Python 3.12 module, nothing to set up. Fine for scripts without extra packages; for your own packages use a virtual environment.</span></div>"
+          },
+          "pythonEnvNote_private": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "pythonEnvNote_private",
+            "label": "",
+            "condition": "versionSelect.private",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">YOUR VIRTUAL ENVIRONMENT</span> <span style=\"color:#64748b\">One of your own virtual environments, with the packages you installed in it.</span></div>"
+          },
+          "pythonEnvNote_create": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "pythonEnvNote_create",
+            "label": "",
+            "condition": "versionSelect.create",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">NEW VIRTUAL ENVIRONMENT</span> <span style=\"color:#64748b\">The job creates a virtual environment with this name and Python version and runs your script in it. Install packages from your script, or later into the same environment.</span></div>"
+          },
+          "pythonEnvNote_shared": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "pythonEnvNote_shared",
+            "label": "",
+            "condition": "versionSelect.shared",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">SHARED VIRTUAL ENVIRONMENT</span> <span style=\"color:#64748b\">A virtual environment that someone shared with you or your group.</span></div>"
           }
         }
       },
@@ -124,17 +163,19 @@
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse",
     "layout": {
       "preset": "card",
-      "title": "SLURM OPTIONS",
-      "dot": false
+      "title": "RESOURCES",
+      "dot": false,
+      "summary": "tasks $drona_tasks · CPUs per task $drona_cpus · nodes $drona_nodes · accelerator $drona_numgpu × $drona_gpu · memory $drona_memory · run time $drona_walltime · account $drona_account · reservation $drona_reservation · extra $drona_extra_slurm"
     }
   },
   "monitoringCollapse": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse",
-    "title": "MONITORING OPTIONS",
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring_pvc.json#/drona_monitoringCollapse",
+    "title": "MONITORING",
     "layout": {
       "preset": "card",
-      "title": "MONITORING OPTIONS",
-      "dot": false
+      "title": "MONITORING",
+      "dot": false,
+      "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s · PVC $drona_pvc_monitor s"
     }
   }
 }

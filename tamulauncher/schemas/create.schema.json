@@ -1,22 +1,32 @@
 {
   "workflowCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "WORKFLOW OPTIONS",
+    "title": "WORKFLOW",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "WORKFLOW OPTIONS",
-      "dot": false
+      "title": "WORKFLOW",
+      "dot": false,
+      "summary": "$commandfile"
     },
     "elements": {
       "runDestinationFinal": {
         "$ref": "$DRONA_RUNTIME_DIR/forms/drona_job_destination.json#/drona_runDestinationFinal"
       },
+      "commands": {
+        "type": "codeEditor",
+        "name": "commands",
+        "label": "Commands (one per line)",
+        "language": "bash",
+        "rows": 6,
+        "help": "For a short list: one command per line. tamulauncher runs them concurrently, spread over the requested nodes. A line can hold several commands separated by ; (they run one after the other). Empty lines and lines starting with # are skipped. Saved as commands.txt in the workflow directory. Not used when a commands file is selected.",
+        "placeholder": "Type the commands here, one per line, or select a commands file below."
+      },
       "commandfilePicker": {
         "type": "picker",
-        "label": "Commands file",
+        "label": "Commands file (optional)",
         "name": "commandfile",
-        "help": "A text file with one command per line. tamulauncher runs these commands concurrently, spread over the requested nodes. A line can hold several commands separated by ; (they run one after the other).",
+        "help": "For long lists: a text file with one command per line (same format as the box above). Used instead of the box when selected.",
         "localLabel": "select",
         "showFiles": "True",
         "files": "True",
@@ -31,12 +41,13 @@
   },
   "launcherCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "TAMULAUNCHER OPTIONS",
+    "title": "LAUNCHER",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "TAMULAUNCHER OPTIONS",
-      "dot": false
+      "title": "LAUNCHER",
+      "dot": false,
+      "summary": "nodes $nodes · per node $commandspernode · threads $threads"
     },
     "elements": {
       "ContainerLauncher": {
@@ -53,7 +64,7 @@
             "type": "number",
             "label": "Commands per node (optional)",
             "name": "commandspernode",
-            "help": "OPTIONAL: number of commands each node runs at the same time. Leave empty to run as many as fit on a node (cores per node divided by threads per command).",
+            "help": "Number of commands each node runs at the same time. Leave empty to run as many as fit on a node (cores per node divided by threads per command).",
             "value": ""
           },
           "threads": {
@@ -67,9 +78,9 @@
       },
       "norestart": {
         "type": "checkbox",
-        "label": "No restart",
+        "label": "Start over (run finished commands again)",
         "name": "norestart",
-        "help": "By default tamulauncher keeps track of finished commands, and a rerun continues where the previous run left off. Check this to run all commands again from the start.",
+        "help": "tamulauncher keeps track of finished commands, so submitting again continues where the previous run stopped. Check this to run all commands again from the start.",
         "style": "button",
         "value": "yes"
       }
@@ -77,12 +88,13 @@
   },
   "slurmCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "SLURM OPTIONS",
+    "title": "RESOURCES",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "SLURM OPTIONS",
-      "dot": false
+      "title": "RESOURCES",
+      "dot": false,
+      "summary": "memory $drona_memory · run time $drona_walltime · account $drona_account · extra $drona_extra_slurm"
     },
     "elements": {
       "ContainerAdditional": {
@@ -90,11 +102,11 @@
         "elements": {
           "memory": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory",
-            "help": "OPTIONAL: total memory for the job, over all nodes. If empty, Drona requests memory in proportion to the cores used. If the commands use more memory than requested, the job is killed."
+            "help": "Total memory for the job, over all nodes. If empty, Drona requests memory in proportion to the cores used. If the commands use more memory than requested, the job is killed."
           },
           "Walltime": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
-            "help": "OPTIONAL: time the whole job needs (default 2 hours). If the job runs out of time, rerun the workflow: tamulauncher skips the commands that already finished."
+            "help": "Time the whole job needs (default 2 hours). If the job runs out of time, rerun the workflow: tamulauncher skips the commands that already finished."
           }
         }
       },
@@ -113,11 +125,12 @@
   },
   "monitoringCollapse": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring.json#/drona_monitoringCollapse",
-    "title": "MONITORING OPTIONS",
+    "title": "MONITORING",
     "layout": {
       "preset": "card",
-      "title": "MONITORING OPTIONS",
-      "dot": false
+      "title": "MONITORING",
+      "dot": false,
+      "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s"
     }
   }
 }

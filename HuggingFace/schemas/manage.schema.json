@@ -1,0 +1,173 @@
+{
+  "hidden_jobs_check": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobs.json#/drona_hidden_jobs_check"
+  },
+  "hidden_status_check": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_selected_job_status_check"
+  },
+  "hidden_jobdir_path": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir.json#/drona_hidden_jobdir_path",
+    "condition": "!drona_create_manage_allworkflows."
+  },
+  "hidden_hf_results": {
+    "type": "hidden",
+    "name": "hf_results_state",
+    "label": "Inference results",
+    "failureNotice": "Inference results cannot be updated right now",
+    "condition": "!drona_info_jobs. && !drona_job_dir.",
+    "isDynamic": true,
+    "refreshInterval": "15",
+    "refreshWhile": "!drona_status.DONE",
+    "retriever": "retrievers/hf_results_state.sh",
+    "retrieverParams": {
+      "JOB_DIR": "$drona_job_dir",
+      "JOBID": "$drona_job_scope",
+      "STATUS": "$drona_status"
+    }
+  },
+  "hidden_hf_ipu": {
+    "type": "hidden",
+    "name": "hf_ipu_state",
+    "label": "IPU run",
+    "failureNotice": "The status of the IPU run cannot be updated right now",
+    "condition": "drona_info_jobs. && !drona_job_dir.",
+    "isDynamic": true,
+    "refreshInterval": "15",
+    "refreshWhile": "hf_ipu_state.ACTIVE",
+    "retriever": "retrievers/hf_ipu_state.sh",
+    "retrieverParams": {
+      "JOB_DIR": "$drona_job_dir"
+    }
+  },
+  "hidden_gpu_monitor_check": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_gpu_chart.json#/drona_hidden_gpu_chart_check"
+  },
+  "hidden_cpu_monitor_check": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_cpu_chart.json#/drona_hidden_cpu_chart_check"
+  },
+  "run_again": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_runAgainBar"
+  },
+  "slurmPanel": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_jobs_panel.json#/drona_slurmPanel"
+  },
+  "job_scope": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_scopes.json#/drona_job_scope",
+    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
+    "hideWhenSingle": "hide",
+    "layout": [
+      {
+        "preset": "bar",
+        "title": "Job:"
+      }
+    ],
+    "autoSelect": "active"
+  },
+  "job_pending": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_pending.json#/drona_pending_section"
+  },
+  "job_outcome": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_outcome.json#/drona_outcome_section"
+  },
+  "hf_session_hint": {
+    "type": "staticText",
+    "useLabel": false,
+    "allowHtml": true,
+    "condition": "!drona_create_manage_allworkflows. && hf_results_state.OPEN",
+    "value": "<div style='background:#e3f2fd;border:1px solid #90caf9;border-radius:8px;padding:8px 14px;margin:2px 0 8px 0;color:#0d47a1'>&#128172; This model is loaded. To send it more prompts, go to <b>Run a model</b> and choose <b>Use a loaded model</b>.</div>"
+  },
+  "hf_results": {
+    "type": "staticText",
+    "name": "hf_results_html",
+    "useLabel": false,
+    "isDynamic": true,
+    "allowHtml": true,
+    "showRefreshButton": true,
+    "refreshInterval": "15",
+    "refreshWhile": "hf_results_state.OPEN",
+    "condition": "!drona_create_manage_allworkflows. && !hf_results_state. && !hf_results_state.NONE",
+    "retriever": "retrievers/hf_results.sh",
+    "retrieverParams": {
+      "JOB_DIR": "$drona_job_dir",
+      "JOBID": "$drona_job_scope",
+      "STATUS": "$drona_status"
+    },
+    "layout": {
+      "preset": "card",
+      "title": "RESULTS",
+      "dot": false,
+      "collapsible": true
+    }
+  },
+  "hf_ipu_run": {
+    "type": "container",
+    "condition": "!drona_create_manage_allworkflows. && drona_info_jobs. && (hf_ipu_state.ACTIVE || hf_ipu_state.ENDED)",
+    "layout": {
+      "preset": "card",
+      "title": "IPU RUN",
+      "dot": false,
+      "collapsible": true
+    },
+    "elements": {
+      "hf_ipu_html": {
+        "type": "staticText",
+        "name": "hf_ipu_html",
+        "useLabel": false,
+        "isDynamic": true,
+        "allowHtml": true,
+        "showRefreshButton": true,
+        "refreshInterval": "15",
+        "refreshWhile": "hf_ipu_state.ACTIVE",
+        "retriever": "retrievers/hf_ipu_html.sh",
+        "retrieverParams": {
+          "JOB_DIR": "$drona_job_dir",
+          "STATE": "$hf_ipu_state"
+        }
+      },
+      "hf_ipu_stop": {
+        "type": "checkbox",
+        "style": "button",
+        "name": "hf_ipu_stop",
+        "label": "Stop this run",
+        "value": "yes",
+        "compact": true,
+        "condition": "hf_ipu_state.ACTIVE",
+        "resetAfterSubmit": true,
+        "help": "Stops the run on the IPU node when you submit, and frees its IPUs."
+      }
+    }
+  },
+  "hf_download_log": {
+    "type": "staticText",
+    "name": "hf_download_log",
+    "useLabel": false,
+    "isDynamic": true,
+    "allowHtml": true,
+    "showRefreshButton": true,
+    "condition": "!drona_create_manage_allworkflows. && !drona_job_dir. && drona_info_jobs. && hf_ipu_state.NONE",
+    "retriever": "retrievers/hf_download_log.sh",
+    "retrieverParams": {
+      "JOB_DIR": "$drona_job_dir"
+    },
+    "layout": {
+      "preset": "card",
+      "title": "DOWNLOAD LOG",
+      "dot": false,
+      "collapsible": true
+    }
+  },
+  "job_resources": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_job_resources.json#/drona_job_resources"
+  },
+  "job_logs": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_logs.json#/drona_logCollapse/elements/drona_log_tabs",
+    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_job_scope."
+  },
+  "workingDirectory": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir_view.json#/drona_workingDirectoryBar",
+    "condition": "!drona_job_dir."
+  },
+  "workflowActions": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_workflowActions"
+  }
+}

@@ -11,19 +11,18 @@ Build or refresh the file on each cluster where the environment is offered, on
 a node where "module spider" shows what users of that cluster see, and again
 after an R_tamu version is installed or removed there:
 
-  ./generate_module_versions.py R_tamu
+  <drona>/runtime_support/configuration/generate_module_versions.py R_tamu -o ../module_versions
 
-It writes ../module_versions/<cluster>.json (cluster from clustername; use
---cluster to override, -o for another directory), newest version first, which
+(run from this directory; <drona> is the Drona installation; the script is shared by all
+environments, see runtime_support/configuration/README.md). It writes
+../module_versions/<cluster>.json (cluster from --cluster, else $DRONA_CLUSTER: the
+cluster_name in Drona's config.yml, lowercased), newest version first, which
 is the default in the form. The file is replaced in one step and left alone
 when no versions are found. Without a file for a cluster the dropdown says
 "Not configured on this cluster" and the job script is not generated.
 
-Other environments: generate_module_versions.py and ../retrieve_module_versions
-are not specific to R. Copy both, run the generator with your module name, and
-use a dynamicSelect with "retriever": "retrieve_module_versions" and
-"autoSelect": "first"; "module load [VALUE]" in the job script then loads the
-module with its toolchain.
+The dropdown reads the file through the shared drona_module_versions.sh retriever
+(runtime_support/retrievers), so other environments can use the same pair.
 
 Package check (admin task, after the version list)
 ==================================================

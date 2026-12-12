@@ -53,7 +53,7 @@ def main(tool, input_data_str, verbose=False):
         print("Error: 'data' field not found for the selected acceleration strategy.")
         sys.exit(1)
     if tool == 'accel-vendor':
-        # nvidia / intel / amd / cpu, from accelerators/<cluster>.json; "other" for a GPU not in the file
+        # nvidia / intel / amd / cpu, from the site file (accel_info.py); "other" for a GPU not in the file
         gpu_type = main('gpu-type', json.dumps(input_data))
         if gpu_type == "cpu":
             return "cpu"
@@ -64,7 +64,7 @@ def main(tool, input_data_str, verbose=False):
                 return (o.get("vendor") or "other").lower()
         return "other"
     if tool in ('gpu-count-kind', 'gpu-counts'):
-        # "counts" of the strategy's accelerator in accelerators/<cluster>.json: the allowed GPU counts
+        # "counts" of the strategy's accelerator in the site file (accel_info.py): the allowed GPU counts
         gpu_type = main('gpu-type', json.dumps(input_data))
         counts, name = [], str(gpu_type).upper()
         if gpu_type != "cpu":

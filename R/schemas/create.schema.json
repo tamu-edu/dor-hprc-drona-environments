@@ -1,12 +1,13 @@
 {
   "workflowCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "WORKFLOW OPTIONS",
+    "title": "WORKFLOW",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "WORKFLOW OPTIONS",
-      "dot": false
+      "title": "WORKFLOW",
+      "dot": false,
+      "summary": "$version · $mainscript"
     },
     "elements": {
       "runDestinationFinal": {
@@ -16,8 +17,8 @@
         "type": "dynamicSelect",
         "label": "R version",
         "name": "version",
-        "help": "Select the R version to use; the newest is selected by default. R_tamu is a wrapper around R with a large number of popular packages already installed, and it sets up R_LIBS_USER so you can install more packages yourself.",
-        "retriever": "retrieve_module_versions",
+        "help": "The R version to run your script with; the newest is selected by default.",
+        "retriever": "drona_module_versions.sh",
         "autoSelect": "first"
       },
       "ContainerScripts": {
@@ -39,13 +40,13 @@
           "drona_fileUploader": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_import_upload.json#/drona_ImportUpload/elements/drona_fileUploader",
             "label": "Upload additional scripts and data",
-            "help": "OPTIONAL: Upload input data or other R scripts (e.g., files sourced from the main R script) from your local machine."
+            "help": "Upload input data or other R scripts (e.g., files sourced from the main R script) from your local machine."
           },
           "RpathPicker": {
             "type": "picker",
             "label": "Additional R_LIBS_USER paths",
             "name": "rlibs",
-            "help": "OPTIONAL: Directories with R packages your script uses, added to R_LIBS_USER. You can add more than one directory. They are searched after the R_tamu libraries (a package that R_tamu already provides is taken from R_tamu) and before the site-wide CRAN/Bioconductor bundles. The packages must be built for the R version selected for this job, so use this with care. R_tamu already sets up R_LIBS_USER, which is the recommended way to install and use packages.",
+            "help": "Directories with R packages your script uses, added to R_LIBS_USER. You can add more than one directory. They are searched after the libraries of the R module (a package the module already provides is taken from the module). The packages must be built for the R version selected for this job, so use this with care. If your R module already sets R_LIBS_USER, installing packages there is usually simpler.",
             "localLabel": "select",
             "showHidden": "false",
             "multiple": "true"
@@ -56,12 +57,13 @@
   },
   "resourcesCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "R RESOURCES",
+    "title": "RESOURCES",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "R RESOURCES",
-      "dot": false
+      "title": "RESOURCES",
+      "dot": false,
+      "summary": "threads $threads · workers $workers · runs $runs · memory $drona_memory · run time $drona_walltime · account $drona_account · extra $drona_extra_slurm"
     },
     "elements": {
       "ThreadsCard": {
@@ -119,7 +121,7 @@
                 "type": "select",
                 "label": "How your script runs in parallel",
                 "name": "parallel",
-                "help": "How the work is spread over cores. NONE: one R process (it can still use several cores for math, see Threads per R process). SOCK, MPI, OTHER: your script starts its own workers; select the type of cluster it creates. SOCK (makeCluster(n), doParallel, future multisession) and OTHER (forking with mclapply, doMC, future multicore) run on a single node; MPI (Rmpi/snow MPI clusters, doMPI) can span nodes. MANY RUNS: your script is serial, and the job runs it many times (parameter sweeps, simulations with different seeds), several at the same time, with tamulauncher. If you are not sure, select NONE.",
+                "help": "How your script uses more than one core. The note below explains the selected option. If you are not sure, select NONE.",
                 "options": [
                   { "value": "none", "label": "NONE (one R process)" },
                   { "value": "sock", "label": "SOCK cluster (makeCluster, doParallel)" },
@@ -130,11 +132,53 @@
               },
               "workers": {
                 "type": "number",
-                "label": "#workers",
+                "label": "Workers",
                 "name": "workers",
-                "help": "Number of workers in your R cluster. This must match the cluster size in your R code; the job script exports it as DRONA_R_WORKERS, so you can use as.integer(Sys.getenv(\"DRONA_R_WORKERS\")). mclapply uses it automatically (the job script sets MC_CORES to it). One extra core is requested for the R main process. SOCK and OTHER are limited to a single node (95 workers on ACES).",
+                "help": "Number of workers in your R cluster. This must match the cluster size in your R code; the job script exports it as DRONA_R_WORKERS, so you can use as.integer(Sys.getenv(\"DRONA_R_WORKERS\")). mclapply uses it automatically (the job script sets MC_CORES to it). One extra core is requested for the R main process. SOCK and OTHER are limited to a single node (the form reduces the workers to fit one and says so).",
                 "value": "1",
                 "condition": "!parallel.none && !parallel. && !parallel.many"
+              }
+            }
+          },
+          "Row_parallelNote": {
+            "type": "rowContainer",
+            "condition": "!parallel.many",
+            "elements": {
+              "parallelNote_none": {
+                "type": "staticText",
+                "name": "parallelNote_none",
+                "label": "",
+                "allowHtml": true,
+                "useLabel": false,
+                "condition": "parallel.none || parallel.",
+                "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'><b>One R process:</b> your script runs as one Rscript. It can still use several cores for math, see Threads per R process.</div>"
+              },
+              "parallelNote_sock": {
+                "type": "staticText",
+                "name": "parallelNote_sock",
+                "label": "",
+                "allowHtml": true,
+                "useLabel": false,
+                "condition": "parallel.sock",
+                "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'><b>SOCK cluster:</b> your script starts its workers with makeCluster(), doParallel or future multisession. One node; set Workers to the cluster size.</div>"
+              },
+              "parallelNote_mpi": {
+                "type": "staticText",
+                "name": "parallelNote_mpi",
+                "label": "",
+                "allowHtml": true,
+                "useLabel": false,
+                "condition": "parallel.mpi",
+                "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'><b>MPI cluster:</b> your script starts its workers with Rmpi, doMPI or a snow MPI cluster. Can span nodes; the job runs it with mpirun.</div>"
+              },
+              "parallelNote_other": {
+                "type": "staticText",
+                "name": "parallelNote_other",
+                "label": "",
+                "allowHtml": true,
+                "useLabel": false,
+                "condition": "parallel.other",
+                "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'><b>Forking:</b> your script forks workers with mclapply, doMC or future multicore. One node; mclapply uses Workers automatically (MC_CORES).</div>"
               }
             }
           },
@@ -149,7 +193,7 @@
                 "allowHtml": true,
                 "useLabel": false,
                 "condition": "parallel.many",
-                "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'><b>Many runs:</b> the job runs your script many times, several at the same time. Each run is a separate <span style='font-family:monospace'>Rscript</span> with its own output in <span style='font-family:monospace'>r-runs/run-&lt;n&gt;.log</span> and its run number in <span style='font-family:monospace'>DRONA_R_RUN</span>. Give each run its own output file name, or the runs overwrite each other's results. If the job stops early (e.g. time limit), submit r-job.slurm again from the workflow directory: finished runs are skipped.</div>"
+                "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'><b>Many runs:</b> the job runs your script many times, several at the same time. Each run is a separate <span style='font-family:var(--drona-font-mono, monospace)'>Rscript</span> with its own output in <span style='font-family:var(--drona-font-mono, monospace)'>r-runs/run-&lt;n&gt;.log</span> and its run number in <span style='font-family:var(--drona-font-mono, monospace)'>DRONA_R_RUN</span>. Give each run its own output file name, or the runs overwrite each other's results. If the job stops early (e.g. time limit), submit r-job.slurm again from the workflow directory: finished runs are skipped.</div>"
               }
             }
           },
@@ -159,7 +203,7 @@
             "elements": {
               "runs": {
                 "type": "number",
-                "label": "#runs",
+                "label": "Runs",
                 "name": "runs",
                 "value": "10",
                 "condition": "parallel.many",
@@ -167,7 +211,7 @@
               },
               "runnodes": {
                 "type": "number",
-                "label": "#nodes",
+                "label": "Nodes",
                 "name": "runnodes",
                 "value": "1",
                 "condition": "parallel.many",
@@ -214,14 +258,10 @@
         "type": "rowContainer",
         "elements": {
           "memory": {
-            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory",
-            "label": "Memory",
-            "help": "OPTIONAL: The total amount of memory you estimate the job needs. It's best to be conservative and request more: if your job uses more memory than requested, it will be killed immediately and you might lose intermediate results. If you leave it empty, a default based on the cores requested is used."
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory"
           },
           "Walltime": {
-            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
-            "label": "Expected time needed to run",
-            "help": "OPTIONAL: The time you estimate the job will need. It's best to be conservative: if your job exceeds the requested time, it will be killed immediately and you might lose intermediate results. If you leave it empty, a default of 2 hours is used."
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime"
           }
         }
       },

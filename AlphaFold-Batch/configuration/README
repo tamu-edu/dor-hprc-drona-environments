@@ -1,0 +1,38 @@
+AlphaFast site file (admin task)
+================================
+
+This environment needs ../alphafast/<cluster>.json, one file per cluster, with the AlphaFast image and databases. Without
+it, Generate says that AlphaFast is not set up on this cluster.
+
+  ./generate_alphafast_site.py --cluster aces --sif-dir /path/to/containers/alphafast --db-dir /path/to/alphafast -n
+  the same without -n                                       # -n prints the result and writes nothing
+
+--cluster must match cluster_name in Drona's config.yml. The file names the real (dated) image and databases behind the
+symlinks; run the script again, without the folders, after a new version is installed.
+
+Optional settings, kept on later runs ("default" removes one):
+
+  --mem 240G                memory for the first GPU of a job (default 128G). FASTER needs 240G: with 128G one step of
+                            the search was 19 times slower.
+  --mem-next 226G           memory for every next GPU (default 64G)
+  --cpus-per-gpu 14         CPU cores per GPU (default 16)
+  --slurm=--qos=standard    sbatch options every job needs on this cluster; the user's own options come after them
+
+Singularity or Pyxis: the image decides. A .sif image runs with Singularity; a .sqfs image runs with srun and NVIDIA's
+Pyxis plugin for Slurm (srun --container-image).
+
+Example for a cluster with Pyxis, 8 GPUs, 112 cores and 2 TB per node (VISION; not tested there yet):
+
+  ./generate_alphafast_site.py --cluster vision --sif-dir /sw/containers/custom/alphafast \
+      --db-dir /scratch/datasets/alphafast --mem 226G --mem-next 226G --cpus-per-gpu 14 --slurm=--qos=standard -n
+
+Temporary: a cluster where Drona is still on environment API 2.0 (the master version of 2026-11; VISION). This
+environment needs 2.3. Set the copy on that cluster to 2.0, and back when Drona is updated:
+
+  ./set_drona_api.py 2.0        # what changes: ./set_drona_api.py --help
+  ./set_drona_api.py 2.3
+
+Install the copy by hand; importing it from the repository is refused by a Drona on 2.0. Do not commit a copy set to 2.0.
+
+The AlphaFold environment can use the same file, but only with a .sif image: it does not support Pyxis, and of the
+optional settings it reads only "mem". The files are not in git (.gitignore).

@@ -2,9 +2,14 @@
 # AlphaFold 3 pipeline timeline.
 # Phase 1: CPU data pipeline (MSA + template search)
 # Phase 2: GPU structure prediction (per-seed progress + ranking scores)
+# Fast runs (.drona/af_pipeline = alphafast): one GPU job does both phases (AlphaFast MSA search on the GPU).
 
-python3 << 'PYEOF'
+PYTHONPATH="$(dirname "$(readlink -f "$0")")${PYTHONPATH:+:$PYTHONPATH}" python3 << 'PYEOF'
 import os, re, glob, json, subprocess
+import sys
+from af_results import af3_prediction_dir, af3_ranking_csv, af3_sample_file
+sys.path.insert(0, os.path.join(os.environ.get('DRONA_RUNTIME_DIR', ''), 'db_access'))
+from drona_workflow import workflow_job_ids  # Drona >= 2.3
 
 LOCATION = os.environ.get('LOCATION', '').strip()
 
@@ -13,11 +18,9 @@ def read_jobids():
     """Slurm job IDs of the run, in submit order: from the workflow's database record
     (written by the shared sbatch driver), else from slurm_jobids.txt (older runs)."""
     wf_id = os.environ.get('DRONA_ID', '').strip()
-    db = os.path.join(os.environ.get('DRONA_RUNTIME_DIR', ''), 'db_access', 'drona_db_retriever.py')
-    if wf_id and not wf_id.startswith('$') and os.path.isfile(db):
+    if wf_id and not wf_id.startswith('$'):
         try:
-            r = subprocess.run(['python3', db, '-i', wf_id], capture_output=True, text=True, timeout=10)
-            ids = [str(j['id']) for j in json.loads(r.stdout)['runtime_meta']['jobinfo']]
+            ids = workflow_job_ids(wf_id)
             if ids:
                 return ids
         except Exception:
@@ -32,10 +35,22 @@ if not LOCATION:
     raise SystemExit(0)
 
 # ── Job IDs ───────────────────────────────────────────────────────────────────
+def read_pipeline():
+    try:
+        with open(os.path.join(LOCATION, '.drona', 'af_pipeline')) as f:
+            return f.readline().strip()
+    except Exception:
+        return ''
+
+FAST = read_pipeline() == 'alphafast'
+
 cpu_jobid = gpu_jobid = None
 ids = read_jobids()
-if ids:          cpu_jobid = ids[0]
-if len(ids) > 1: gpu_jobid = ids[1]
+if FAST:
+    if ids:      gpu_jobid = ids[0]
+else:
+    if ids:          cpu_jobid = ids[0]
+    if len(ids) > 1: gpu_jobid = ids[1]
 
 # ── SLURM helpers ─────────────────────────────────────────────────────────────
 def job_state_elapsed(jobid):
@@ -115,23 +130,16 @@ msa_done = any(
     for od in output_dirs
 ) or os.path.exists(os.path.join(LOCATION, '.drona', 'af_cleaned'))
 
-# GPU output lives in a timestamped subdir: {name}_{YYYYMMDD_HHMMSS}/
-# Identified by the presence of ranking_scores.csv inside it.
-timestamped_dirs = []
-for od in output_dirs:
-    try:
-        for entry in os.listdir(od):
-            full = os.path.join(od, entry)
-            if os.path.isdir(full) and os.path.exists(os.path.join(full, 'ranking_scores.csv')):
-                timestamped_dirs.append(full)
-    except Exception:
-        pass
+# GPU output lives in a timestamped subdir: {name}_{YYYYMMDD_HHMMSS}/ (AlphaFast: <NAME>/, the same directory as
+# the MSA). The newest one, as in the summary: a re-run writes its own directory next to the first.
+newest = af3_prediction_dir(LOCATION)
+timestamped_dirs = [newest] if newest else []
 
 # Ranking scores from CSV: seed,sample,ranking_score
 ranking_scores = {}   # (seed, sample) -> float
 for td in timestamped_dirs:
     try:
-        with open(os.path.join(td, 'ranking_scores.csv')) as f:
+        with open(af3_ranking_csv(td)) as f:
             next(f)  # skip header
             for line in f:
                 parts = line.strip().split(',')
@@ -152,7 +160,7 @@ for td in timestamped_dirs:
                 path = os.path.join(td, entry)
                 sample_dirs[key] = path
                 try:
-                    with open(os.path.join(path, 'summary_confidences.json')) as f:
+                    with open(af3_sample_file(path, 'summary_confidences.json')) as f:
                         d = json.load(f)
                     sample_scores[key] = {
                         'ranking_score': ranking_scores.get(key, d.get('ranking_score')),
@@ -164,12 +172,35 @@ for td in timestamped_dirs:
     except Exception:
         pass
 
-num_samples_done = len(sample_dirs)
-expected_samples = max(5, num_samples_done)
+# Seeds of the run: from the results, before that from the job file (--num_seeds)
+seeds = sorted({seed for seed, _ in sample_dirs})
+num_seeds = len(seeds)
+if not seeds:
+    try:
+        with open(os.path.join(LOCATION, 'alphafast.job' if FAST else 'alphafold3-gpu.job')) as f:
+            m = re.search(r'--num_seeds=(\d+)', f.read())
+        num_seeds = int(m.group(1)) if m else 1
+    except Exception:
+        num_seeds = 1
 
 best_sample = None
+def score(key):
+    return sample_scores[key].get('ranking_score') or 0
+
 if sample_scores:
-    best_sample = max(sample_scores, key=lambda k: sample_scores[k].get('ranking_score') or 0)
+    best_sample = max(sample_scores, key=score)
+
+# Rows of phase 2: (label, sample or None when there is no result yet). One seed: its samples. Several seeds:
+# one row per seed with its best sample.
+if num_seeds > 1:
+    rows = []
+    for i in range(num_seeds):
+        mine = [k for k in sample_scores if seeds and k[0] == seeds[i]]
+        best = max(mine, key=score) if mine else None
+        rows.append((f'Seed {seeds[i]}, best of {len(mine)}' if best else f'Seed {seeds[i] if seeds else i + 1}', best))
+else:
+    found = sorted(sample_dirs)
+    rows = [(f'Sample {i + 1}', found[i] if i < len(found) else None) for i in range(max(5, len(found)))]
 
 # ── HTML helpers ──────────────────────────────────────────────────────────────
 BAR_COLORS = ['#51cf66', '#94d82d', '#ffd43b', '#ff922b', '#f06595']
@@ -233,13 +264,24 @@ def pending_row(label):
     )
 
 # ── Output ────────────────────────────────────────────────────────────────────
-out = ['<div style="font-family:system-ui,sans-serif">']
+out = ['<div style="font-family:var(--drona-font-sans, system-ui, sans-serif)">']
 
-# ── Phase 1: CPU ──────────────────────────────────────────────────────────────
+# ── Phase 1: CPU (Fast: the first part of the one GPU job) ────────────────────
 out.append('<div style="margin-bottom:16px">')
-out.append(section_hdr('Phase 1 &mdash; Data Pipeline (CPU)'))
+out.append(section_hdr('Phase 1 &mdash; MSA Search (GPU, AlphaFast)' if FAST else 'Phase 1 &mdash; Data Pipeline (CPU)'))
 
-if msa_done or cpu_done:
+if FAST:
+    # One job: no separate time for the search; it is done once <name>_data.json exists
+    if msa_done:
+        out.append(elapsed_bar('MSA &amp; Template Search', 'done', '#4dabf7'))
+    elif gpu_running or gpu_failed:
+        out.append(running_row('MSA &amp; Template Search'))
+    elif gpu_state == 'PENDING':
+        out.append(pending_row('MSA &amp; Template Search'))
+    else:
+        out.append('<div style="color:#6c757d;font-size:0.85em;padding:4px 8px">'
+                   'Waiting for job to start&hellip;</div>')
+elif msa_done or cpu_done:
     out.append(elapsed_bar('MSA &amp; Template Search', cpu_elapsed_str, '#4dabf7'))
 elif cpu_state == 'RUNNING':
     out.append(running_row('MSA &amp; Template Search'))
@@ -259,18 +301,13 @@ out.append('</div>')
 out.append('<div style="margin-bottom:16px">')
 out.append(section_hdr('Phase 2 &mdash; Structure Prediction (GPU)'))
 
-if not msa_done and not sample_dirs and not gpu_running and not gpu_done:
+if not msa_done and not sample_dirs and (FAST or (not gpu_running and not gpu_done)):
     out.append(
         '<div style="color:#6c757d;font-size:0.85em;padding:4px 8px">'
-        'Waiting for data pipeline&hellip;</div>'
+        + ('Waiting for MSA search&hellip;' if FAST else 'Waiting for data pipeline&hellip;') + '</div>'
     )
 else:
-    max_score = max((sample_scores[k].get('ranking_score') or 0) for k in sample_scores) if sample_scores else 1.0
-
-    for i in range(expected_samples):
-        # Samples are (seed=1, sample=0..N-1) by default
-        key   = (1, i)
-        label = f'Sample {i + 1}'
+    for i, (label, key) in enumerate(rows):
         color = BAR_COLORS[i % len(BAR_COLORS)]
 
         if key in sample_scores:
@@ -303,7 +340,7 @@ else:
         elif key in sample_dirs:
             out.append(running_row(label))
         elif gpu_running:
-            if i == num_samples_done:
+            if i == len(sample_dirs):
                 out.append(running_row(label))
             else:
                 out.append(pending_row(label))

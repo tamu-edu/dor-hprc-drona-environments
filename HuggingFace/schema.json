@@ -1,0 +1,117 @@
+{
+  "hf_buttons": {
+    "type": "buttonLabels",
+    "manage": "Open in My runs"
+  },
+  "hfNavigation": {
+    "type": "container",
+    "layout": {
+      "preset": "card",
+      "title": "HUGGING FACE",
+      "dot": false,
+      "accent": true
+    },
+    "elements": {
+      "hfHero": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_hero": {
+            "type": "staticText",
+            "allowHtml": true,
+            "useLabel": false,
+            "value": "<div style='background:linear-gradient(90deg,#FFD21E 0%,#FFB000 55%,#FF9D00 100%);border-radius:10px;padding:10px 16px;margin:0 0 8px 0;color:#3d2c00;'><span style='font-size:1.8em;vertical-align:middle;margin-right:8px'>&#129303;</span><b style='font-size:1.15em;vertical-align:middle'>Hugging Face</b><span style='vertical-align:middle;margin-left:10px;opacity:0.85'>Download, run and fine-tune Hub models on the cluster</span></div>"
+          }
+        }
+      },
+      "drona_mode": {
+        "type": "radioGroup",
+        "style": "button",
+        "label": "What to do",
+        "useLabel": false,
+        "name": "drona_create_manage_mode",
+        "value": "inference",
+        "options": [
+          {
+            "value": "download",
+            "label": "📦 Models & data"
+          },
+          {
+            "value": "finetune",
+            "label": "🎓 Fine-tune"
+          },
+          {
+            "value": "inference",
+            "label": "💬 Run a model"
+          },
+          {
+            "value": "manage",
+            "label": "📋 My runs"
+          }
+        ]
+      },
+      "workflowBannerRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_banner_inference": {
+            "type": "staticText",
+            "condition": "drona_create_manage_mode.inference",
+            "allowHtml": true,
+            "useLabel": false,
+            "value": "<div style='background:#e3f2fd;border:1px solid #90caf9;border-radius:8px;padding:8px 14px;margin:2px 0 6px 0;'><span style='font-size:1.25em;margin-right:6px'>&#128172;</span><b style='color:#1565c0'>Inference</b><span style='color:#1565c0;margin-left:8px;font-size:0.92em'>Generate text with a model, for your own prompts or the samples of a dataset.</span></div>"
+          },
+          "hf_banner_finetune": {
+            "type": "staticText",
+            "condition": "drona_create_manage_mode.finetune",
+            "allowHtml": true,
+            "useLabel": false,
+            "value": "<div style='background:#f3e5f5;border:1px solid #ce93d8;border-radius:8px;padding:8px 14px;margin:2px 0 6px 0;'><span style='font-size:1.25em;margin-right:6px'>&#127919;</span><b style='color:#7b1fa2'>Fine-tuning</b><span style='color:#7b1fa2;margin-left:8px;font-size:0.92em'>Train a model further on your data, fully or with LoRA.</span></div>"
+          },
+          "hf_banner_download": {
+            "type": "staticText",
+            "condition": "drona_create_manage_mode.download",
+            "allowHtml": true,
+            "useLabel": false,
+            "value": "<div style='background:#e8f5e9;border:1px solid #81c784;border-radius:8px;padding:8px 14px;margin:2px 0 6px 0;'><span style='font-size:1.25em;margin-right:6px'>&#128230;</span><b style='color:#2e7d32'>Models &amp; data</b><span style='color:#2e7d32;margin-left:8px;font-size:0.92em'>What you have on the cluster, and more from the Hub. Fine-tune and Run a model use it from there.</span></div>"
+          }
+        },
+        "condition": "!drona_create_manage_mode.manage"
+      },
+      "drona_envSelect": {
+        "$ref": "$DRONA_RUNTIME_DIR/forms/drona_create_manage-table.json#/drona_ManageCreateContainer/elements/drona_envSelect",
+        "label": "Select a run",
+        "retriever": "retrievers/hf_sessions_runs.sh",
+        "retrieverParams": {
+          "MODE": "$drona_create_manage_mode"
+        },
+        "columns": [
+          {
+            "width": "24%"
+          },
+          {
+            "width": "120px"
+          },
+          {},
+          {
+            "width": "140px"
+          }
+        ]
+      }
+    }
+  },
+  "hfNewContainer": {
+    "type": "container",
+    "condition": "drona_create_manage_mode.download || drona_create_manage_mode.finetune || drona_create_manage_mode.inference",
+    "elements": {
+      "$ref": "$DRONA_ENV_DIR/schemas/create.schema.json"
+    }
+  },
+  "hfRunsContainer": {
+    "type": "container",
+    "condition": "drona_create_manage_mode.manage",
+    "elements": {
+      "$ref": "$DRONA_ENV_DIR/schemas/manage.schema.json"
+    }
+  }
+}

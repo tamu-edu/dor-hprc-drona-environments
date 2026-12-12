@@ -6,12 +6,15 @@
 
 PYTHONPATH="$(dirname "$(readlink -f "$0")")${PYTHONPATH:+:$PYTHONPATH}" python3 - <<'PYEOF'
 import csv, glob, html, json, os, subprocess
-from af_results import af2_result_dir, af3_output_base, af3_prediction_dirs
+from af_results import af2_result_dir, af3_output_base, af3_prediction_dirs, af3_ranking_csv
 
 LOCATION = os.environ.get("LOCATION", "").strip()
 DRONA_ID = os.environ.get("DRONA_ID", "").strip()
 VERSION = os.environ.get("AF_VERSION", "").strip()
 RUNTIME = os.environ.get("DRONA_RUNTIME_DIR", "")
+import sys
+sys.path.insert(0, os.path.join(RUNTIME, "db_access"))
+from drona_workflow import workflow_job_ids  # Drona >= 2.3
 
 
 def esc(v):
@@ -72,10 +75,7 @@ def job_rows():
     if not DRONA_ID or not RUNTIME:
         return []
     try:
-        out = subprocess.check_output(
-            ["python3", os.path.join(RUNTIME, "db_access", "drona_db_retriever.py"), "-i", DRONA_ID],
-            universal_newlines=True, stderr=subprocess.DEVNULL)
-        ids = [str(j["id"]) for j in json.loads(out)["runtime_meta"]["jobinfo"]]
+        ids = workflow_job_ids(DRONA_ID)
     except Exception:
         return []
     if not ids:
@@ -96,6 +96,8 @@ def job_rows():
 
 def stage_name(jobname, tres):
     n = jobname.lower()
+    if n.endswith("-fast"):
+        return "AlphaFast job (MSA search + prediction)"
     if "gpu" in n or "parafold" in n or "gres/gpu" in tres:
         return "GPU stage (prediction)"
     return "CPU stage (MSA, templates)"
@@ -115,11 +117,29 @@ def jobs_html():
     return "<div style='margin-top:8px;font-size:0.85em;color:#334155'>" + "".join(cells) + "</div>"
 
 
+def pipeline_html():
+    """Fast runs: which AlphaFast image and databases were used (.drona/af_pipeline, written at submit)."""
+    try:
+        with open(os.path.join(LOCATION, ".drona", "af_pipeline")) as f:
+            lines = [l.strip() for l in f if l.strip()]
+    except OSError:
+        return ""
+    if not lines or lines[0] != "alphafast":
+        return ""
+    info = dict(l.split("=", 1) for l in lines[1:] if "=" in l)
+    parts = ["MSA search: AlphaFast (GPU)"]
+    if info.get("sif"):
+        parts.append("image " + os.path.basename(info["sif"]))
+    if info.get("db"):
+        parts.append("databases " + os.path.basename(info["db"].rstrip("/")))
+    return "<div style='margin-top:6px;font-size:0.85em;color:#64748b'>" + esc(" · ".join(parts)) + "</div>"
+
+
 def card(title_html, metrics, extra=""):
     print("<div style='font-size:0.95em'>")
     print("<div style='margin-bottom:6px'>" + title_html + "</div>")
     print("<div style='display:flex;flex-wrap:wrap;gap:8px'>" + "".join(m for m in metrics if m) + "</div>")
-    print(extra + jobs_html())
+    print(extra + pipeline_html() + jobs_html())
     print("</div>")
 
 
@@ -140,7 +160,7 @@ def af3():
     summary = summary or {}
     scores = []
     try:
-        with open(os.path.join(pred, "ranking_scores.csv")) as f:
+        with open(af3_ranking_csv(pred)) as f:
             for r in csv.DictReader(f):
                 scores.append((float(r["ranking_score"]), r["seed"], r["sample"]))
     except Exception:

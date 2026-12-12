@@ -56,10 +56,7 @@ emit_epoch_progress() {
     fi
 
     if [ "$STATUS" = "PENDING" ]; then
-        echo "<div class='pt-epoch-section' style='margin-top:14px'>"
-        echo "  <div style='font-size:0.9em;font-weight:600;color:#495057;margin-bottom:8px'>Training Progress</div>"
-        echo "  <div class='card' style='border: 1px solid #dee2e6; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden;'>"
-        echo "    <div class='card-body' style='padding: 15px; display: flex; flex-direction: column; gap: 8px;'>"
+        echo "<div class='pt-epoch-section' style='display: flex; flex-direction: column; gap: 8px;'>"
         echo "      <div style='display:flex; justify-content:space-between; align-items:center; font-size:0.9em; font-weight:600;'>"
         echo "        <span>Status: <span style='color:#ea580c;'>Pending for running</span></span>"
         echo "        <span style='color:#868e96;'>0%</span>"
@@ -67,8 +64,6 @@ emit_epoch_progress() {
         echo "      <div style='background: #e9ecef; border-radius: 4px; height: 10px; overflow: hidden;'>"
         echo "        <div style='background: #cbd5e1; width: 0%; height: 100%;'></div>"
         echo "      </div>"
-        echo "    </div>"
-        echo "  </div>"
         echo "</div>"
         return 0
     fi
@@ -176,10 +171,8 @@ EOF
         return 0
     fi
 
-    echo "<div class='pt-epoch-section' style='margin-top:14px'>"
-    echo "  <div style='font-size:0.9em;font-weight:600;color:#495057;margin-bottom:8px'>Training Progress</div>"
-    echo "  <div class='card' style='border: 1px solid #dee2e6; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden;'>"
-    echo "    <div class='card-body' style='padding: 15px; display: flex; flex-direction: column; gap: 8px;'>"
+    # The Drona card around this element draws the frame and the TRAINING PROGRESS title
+    echo "<div class='pt-epoch-section' style='display: flex; flex-direction: column; gap: 8px;'>"
     
     echo "      <div style='display:flex; justify-content:space-between; align-items:center; font-size:0.9em; font-weight:600;'>"
     echo "        <span>Epoch: <span style='color:#0d6efd;'>${display_epoch}</span> / ${max_ep}</span>"
@@ -193,9 +186,12 @@ EOF
     echo "        <div style='background: #198754; width: ${ep_percent}%; height: 100%; transition: width 0.4s ease;'></div>"
     echo "      </div>"
 
-    echo "    </div>"
-    echo "  </div>"
     echo "</div>"
 }
 
-emit_epoch_progress
+OUT=$(emit_epoch_progress)
+if [ -n "$OUT" ]; then
+    echo "$OUT"
+else
+    echo "<div style='font-size:var(--drona-text-caption);color:#64748b'>No training progress yet: it shows once the job logs its first epoch.</div>"
+fi

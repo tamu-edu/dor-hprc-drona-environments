@@ -1,0 +1,4 @@
+# Per-cluster Hugging Face site files are site data, written on each cluster with
+# configuration/generate_hf_site.py; never commit them.
+site/*.json
+__pycache__/

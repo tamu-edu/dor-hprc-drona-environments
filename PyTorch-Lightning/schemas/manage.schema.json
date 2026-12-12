@@ -5,9 +5,6 @@
   "hidden_status_check": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_selected_job_status_check"
   },
-  "hidden_workflow_status_check": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_workflow_status_check"
-  },
   "hidden_jobdir_path": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir.json#/drona_hidden_jobdir_path"
   },
@@ -17,11 +14,11 @@
   "hidden_cpu_monitor_check": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_cpu_chart.json#/drona_hidden_cpu_chart_check"
   },
-  "workflowActions": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_workflowActions"
+  "run_again": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_runAgainBar"
   },
-  "workingDirectory": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir_view.json#/drona_workingDirectoryBar"
+  "slurmPanel": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_jobs_panel.json#/drona_slurmPanel"
   },
   "pt_epoch_progress": {
     "type": "staticText",
@@ -35,87 +32,30 @@
     "retrieverParams": {
       "LOCATION": "$drona_job_dir"
     },
-    "retriever": "retrieve_pt_epoch_progress.sh"
-  },
-  "slurmJobsTable": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_jobs_table.json#/drona_slurmJobsTable"
-  },
-  "cancel_jobs": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_jobs_panel.json#/drona_slurmPanel/elements/drona_cancel_jobs",
-    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_workflow_status.DONE",
-    "layout": [
-      {
-        "preset": "card",
-        "title": "Cancel Job"
-      },
-      "list",
-      {
-        "maxHeight": "220px",
-        "overflowY": "auto"
-      }
-    ]
-  },
-  "scope_row": {
-    "type": "rowContainer",
-    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
-    "elements": {
-      "job_container": {
-        "type": "container",
-        "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
-        "layout": {
-          "preset": "bar",
-          "title": "Job Scope:"
-        },
-        "elements": {
-          "drona_job_scope": {
-            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_scopes.json#/drona_job_scope"
-          }
-        }
-      },
-      "node_container": {
-        "type": "container",
-        "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_job_scope.",
-        "layout": {
-          "preset": "bar",
-          "title": "Node Scope:",
-          "badge": "Job $drona_job_scope"
-        },
-        "elements": {
-          "drona_node_scope": {
-            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_scopes.json#/drona_node_scope"
-          }
-        }
-      }
+    "retriever": "retrieve_pt_epoch_progress.sh",
+    "layout": {
+      "preset": "card",
+      "title": "TRAINING PROGRESS",
+      "dot": false
     }
   },
-  "seff_section": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_seff.json#/drona_job_summary_section"
+  "job_scope": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_scopes.json#/drona_job_scope",
+    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
+    "hideWhenSingle": "hide",
+    "layout": [
+      {
+        "preset": "bar",
+        "title": "Job:"
+      }
+    ],
+    "autoSelect": "active"
   },
-  "sstat_section": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_sstat.json#/drona_sstat_section"
+  "job_pending": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_pending.json#/drona_pending_section"
   },
-  "job_logs": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_logs.json#/drona_logCollapse",
-    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_job_scope."
-  },
-  "cpu_chart": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_cpu_chart.json#/drona_cpu_chart",
-    "enableZoom": "drona_status.DONE",
-    "zoomRetrieverParams": {
-      "MAX_POINTS": 0
-    },
-    "condition": "!drona_node_scope. && drona_cpu_monitor_active.ACTIVE"
-  },
-  "gpu_chart": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_gpu_chart.json#/drona_gpu_chart",
-    "enableZoom": "drona_status.DONE",
-    "zoomRetrieverParams": {
-      "MAX_POINTS": 0
-    },
-    "condition": "!drona_node_scope. && drona_gpu_monitor_active.ACTIVE"
-  },
-  "processes_section": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_processes.json#/drona_processes_section"
+  "job_outcome": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_outcome.json#/drona_outcome_section"
   },
   "hidden_logdir": {
     "type": "hidden",
@@ -127,6 +67,45 @@
       "JOB_DIR": "$drona_job_dir"
     },
     "retriever": "retrieve_pt_logdir.sh"
+  },
+  "tb_launch_section": {
+    "type": "rowContainer",
+    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
+    "elements": {
+      "tbLaunchStatus": {
+        "type": "staticText",
+        "name": "tb_launch_html",
+        "label": "",
+        "isDynamic": true,
+        "allowHtml": true,
+        "refreshInterval": "10",
+        "retrieverParams": {
+          "RESOLVED_LOGDIR": "$resolved_logdir",
+          "CUSTOM_LOGDIR": "$tbLogDir",
+          "TB_START_TRIGGER": "$tbStartTrigger",
+          "TB_STOP_TRIGGER": "$tbStopTrigger"
+        },
+        "retriever": "retrieve_tb_launch.sh"
+      }
+    },
+    "layout": {
+      "preset": "card",
+      "title": "TENSORBOARD",
+      "dot": false
+    }
+  },
+  "job_resources": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_job_resources.json#/drona_job_resources"
+  },
+  "job_logs": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_logs.json#/drona_logCollapse/elements/drona_log_tabs",
+    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_job_scope."
+  },
+  "workingDirectory": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir_view.json#/drona_workingDirectoryBar"
+  },
+  "workflowActions": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_workflowActions"
   },
   "hidden_tb_start_trigger": {
     "type": "text",
@@ -149,27 +128,5 @@
     "files": "False",
     "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
     "help": "Select a custom log directory for TensorBoard."
-  },
-  "tb_launch_section": {
-    "type": "rowContainer",
-    "label": "TensorBoard — Setup Instructions",
-    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
-    "elements": {
-      "tbLaunchStatus": {
-        "type": "staticText",
-        "name": "tb_launch_html",
-        "label": "",
-        "isDynamic": true,
-        "allowHtml": true,
-        "refreshInterval": "10",
-        "retrieverParams": {
-          "RESOLVED_LOGDIR": "$resolved_logdir",
-          "CUSTOM_LOGDIR": "$tbLogDir",
-          "TB_START_TRIGGER": "$tbStartTrigger",
-          "TB_STOP_TRIGGER": "$tbStopTrigger"
-        },
-        "retriever": "retrieve_tb_launch.sh"
-      }
-    }
   }
 }

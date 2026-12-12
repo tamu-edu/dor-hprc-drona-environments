@@ -27,5 +27,5 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["tip"]:
         print(card(THERMO_TIP))
     else:
-        # Without accelerators/<cluster>.json only CPU is offered: say so at the top of the page
+        # Without a site file (accel_info.py) only CPU is offered: say so at the top of the page
         print(card(INTRO + ("" if load_accelerators() else NO_FILE_WARNING)))

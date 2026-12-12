@@ -1,0 +1,25 @@
+PyTorch site file (admin task)
+==============================
+
+The "PyTorch software" list shows the cluster's shared PyTorch virtual environments first. They are
+listed in site/<cluster>.json (cluster = cluster_name in Drona's config.yml). The file is site data:
+it is not in git; each cluster writes its own with generate_pytorch_site.py.
+
+First run on a cluster (--root: the directory with the shared venvs, searched two levels deep;
+--xpu-types: the GPU types in the accelerator list that are Intel GPUs):
+
+  ./generate_pytorch_site.py --cluster aces --root /sw/hprc/sw/Python/virtualenvs --xpu-types pvc
+
+Every venv with torch installed is listed, with the device its torch build is for (+xpu: Intel GPU,
++cpu: CPU only, +cuXXX or no tag: NVIDIA) and the modules for its Python (from pyvenv.cfg). Later runs,
+e.g. after installing a new venv, need only --cluster; -n prints without writing. Labels may be edited
+by hand (kept on re-runs); entries may be removed (a re-run lists them again).
+
+Without a site file the list has only the users' own ModuLair environments and "Other: path".
+xpu_types also tells the environment which accelerators are Intel GPUs; without a site file every
+accelerator is treated as NVIDIA.
+
+Keeping jobs off nodes (hand edit, kept on re-runs): "exclude_nodes" maps an accelerator value to a
+Slurm node list that its jobs get as --exclude, e.g.
+  "exclude_nodes": {"pvc": "ac024,ac028,ac032,ac068,ac079"}
+Generate says so in a note; a user's own --exclude / --nodelist under Extra Slurm options wins.

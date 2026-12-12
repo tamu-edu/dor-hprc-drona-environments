@@ -6,6 +6,8 @@
   "DUMMY": "!retrieve_lammps_slurm_params($drona_create_manage_mode, $reportjson, $gpu_count, $cpu_count, $drona_memory, $drona_walltime, $drona_account, $drona_extra_slurm)",
   "GPU_MONITOR_START": "!retrieve_gpu_monitor_start_nvml($gpu_type, $drona_gpu_monitor)",
   "GPU_MONITOR_STOP": "!retrieve_gpu_monitor_stop($gpu_type, $drona_gpu_monitor)",
+  "PVC_MONITOR_START": "!retrieve_pvc_monitor_start($gpu_type, $drona_pvc_monitor)",
+  "PVC_MONITOR_STOP": "!retrieve_pvc_monitor_stop($gpu_type, $drona_pvc_monitor)",
   "inputfile": "$filepicker",
   "summary": "!get_selected_summary($reportjson)",
   "lmp_cmd": "!get_selected_lmp_cmd($reportjson, $gpu_count, $cpu_count)",

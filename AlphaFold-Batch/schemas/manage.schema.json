@@ -1,0 +1,221 @@
+{
+  "hidden_jobs_check": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobs.json#/drona_hidden_jobs_check"
+  },
+  "hidden_status_check": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_selected_job_status_check"
+  },
+  "hidden_workflow_status": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_workflow_status_check"
+  },
+  "hidden_jobdir_path": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir.json#/drona_hidden_jobdir_path"
+  },
+  "hidden_gpu_monitor_check": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_gpu_chart.json#/drona_hidden_gpu_chart_check"
+  },
+  "hidden_cpu_monitor_check": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_cpu_chart.json#/drona_hidden_cpu_chart_check"
+  },
+  "hidden_left": {
+    "type": "hidden",
+    "name": "afb_left",
+    "isDynamic": true,
+    "condition": "!drona_create_manage_allworkflows. && !drona_job_dir. && !drona_workflow_status.",
+    "retriever": "retrievers/batch_left.sh",
+    "retrieverParams": {
+      "LOCATION": "$drona_job_dir",
+      "STATUS": "$drona_workflow_status"
+    }
+  },
+  "run_again": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_runAgainBar"
+  },
+  "slurmPanel": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_jobs_panel.json#/drona_slurmPanel"
+  },
+  "waiting": {
+    "type": "staticText",
+    "name": "afb_waiting",
+    "label": "",
+    "useLabel": false,
+    "allowHtml": true,
+    "condition": "!drona_create_manage_allworkflows. && afb_left.wait",
+    "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>The job is waiting in the queue. Progress, ranking and downloads appear here when it starts.</div>"
+  },
+  "progress": {
+    "type": "staticText",
+    "name": "afb_progress",
+    "useLabel": false,
+    "isDynamic": true,
+    "allowHtml": true,
+    "showRefreshButton": true,
+    "condition": "!drona_create_manage_allworkflows. && !drona_job_dir. && !afb_left. && !afb_left.wait",
+    "retriever": "retrievers/batch_progress.sh",
+    "retrieverParams": {
+      "LOCATION": "$drona_job_dir",
+      "STATUS": "$drona_workflow_status"
+    },
+    "layout": {
+      "preset": "card",
+      "title": "PROGRESS",
+      "dot": false
+    },
+    "refreshInterval": "30",
+    "refreshWhile": "!drona_workflow_status.DONE"
+  },
+  "continueCard": {
+    "type": "container",
+    "condition": "drona_workflow_status.DONE && afb_left.yes",
+    "layout": {
+      "preset": "card",
+      "title": "CONTINUE THE BATCH",
+      "dot": false,
+      "compact": true
+    },
+    "elements": {
+      "noteRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "note": {
+            "type": "staticText",
+            "name": "afb_continue_note",
+            "label": "",
+            "useLabel": false,
+            "allowHtml": true,
+            "value": "<div style='background:#f1f3f5;border-left:3px solid #500000;padding:4px 10px;border-radius:4px;font-size:0.85em;'>Not all predictions are finished. Continue submits the job again: finished predictions and searches are kept, failed ones are tried again.</div>"
+          }
+        }
+      },
+      "goRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "gpu": {
+            "type": "dynamicSelect",
+            "name": "afb_continue_gpu",
+            "label": "GPU type",
+            "retriever": "retrievers/retrieve_rerun_gpus",
+            "help": "A GPU with more memory helps when large complexes failed."
+          },
+          "time": {
+            "type": "time",
+            "name": "afb_continue_time",
+            "label": "Run time",
+            "value": "",
+            "help": "Empty: the same as before."
+          },
+          "go": {
+            "type": "checkbox",
+            "style": "button",
+            "name": "afb_continue",
+            "label": "Continue",
+            "value": "yes",
+            "compact": true,
+            "resetAfterSubmit": true,
+            "help": "Nothing is submitted without this."
+          }
+        }
+      }
+    }
+  },
+  "ranking": {
+    "type": "dynamicTable",
+    "name": "afb_prediction",
+    "label": "Ranking",
+    "useLabel": false,
+    "condition": "!drona_create_manage_allworkflows. && !drona_job_dir. && !afb_left. && !afb_left.wait",
+    "retriever": "retrievers/batch_table.sh",
+    "retrieverParams": {
+      "LOCATION": "$drona_job_dir",
+      "STATUS": "$drona_workflow_status"
+    },
+    "maxHeight": "320px",
+    "searchPlaceholder": "Search by name",
+    "showRefreshButton": true,
+    "emptyMessage": "No finished predictions yet.",
+    "layout": {
+      "preset": "card",
+      "title": "RANKING",
+      "dot": false
+    },
+    "help": "Best first. Click a prediction to see its structure below. ipTM: confidence in how the chains fit together (above 0.8 is good, below 0.6 probably wrong); Target ipTM: the same, between the target and the protein. pTM: confidence in the overall fold. Score: AlphaFold 3's ranking score.",
+    "refreshInterval": "30",
+    "refreshWhile": "!drona_workflow_status.DONE"
+  },
+  "structure": {
+    "type": "dynamicViewer",
+    "name": "afb_structure",
+    "useLabel": false,
+    "condition": "!drona_create_manage_allworkflows. && !drona_job_dir. && !afb_prediction.",
+    "retriever": "retrievers/batch_structure.sh",
+    "retrieverParams": {
+      "LOCATION": "$drona_job_dir",
+      "STATUS": "$drona_workflow_status",
+      "PREDICTION": "$afb_prediction"
+    },
+    "value": {
+      "title": "STRUCTURE VIEWER",
+      "description": "PAE heatmap, sample rankings and 3D structure of the selected prediction",
+      "cdnLibraries": [
+        "https://cdn.plot.ly/plotly-2.27.0.min.js",
+        "https://cdn.jsdelivr.net/npm/ngl@2.0.0-dev.37/dist/ngl.js"
+      ],
+      "height": "450px",
+      "initCode": "af3_viewer.js"
+    }
+  },
+  "downloads": {
+    "type": "staticText",
+    "name": "afb_downloads",
+    "useLabel": false,
+    "isDynamic": true,
+    "allowHtml": true,
+    "showRefreshButton": true,
+    "condition": "!drona_create_manage_allworkflows. && !drona_job_dir. && !afb_left. && !afb_left.wait",
+    "retriever": "retrievers/batch_downloads.sh",
+    "retrieverParams": {
+      "LOCATION": "$drona_job_dir",
+      "STATUS": "$drona_workflow_status"
+    },
+    "layout": {
+      "preset": "card",
+      "title": "DOWNLOAD RESULTS",
+      "dot": false
+    },
+    "refreshInterval": "120",
+    "refreshWhile": "!drona_workflow_status.DONE"
+  },
+  "job_scope": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_scopes.json#/drona_job_scope",
+    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
+    "hideWhenSingle": "hide",
+    "layout": [
+      {
+        "preset": "bar",
+        "title": "Job:"
+      }
+    ],
+    "autoSelect": "active"
+  },
+  "job_pending": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_pending.json#/drona_pending_section"
+  },
+  "job_outcome": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_outcome.json#/drona_outcome_section"
+  },
+  "job_resources": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_job_resources.json#/drona_job_resources"
+  },
+  "job_logs": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_logs.json#/drona_logCollapse/elements/drona_log_tabs",
+    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_job_scope."
+  },
+  "workingDirectory": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir_view.json#/drona_workingDirectoryBar"
+  },
+  "workflowActions": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_workflowActions"
+  }
+}

@@ -1,0 +1,1440 @@
+{
+  "libraryCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "YOUR MODELS AND DATASETS",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "YOUR MODELS AND DATASETS",
+      "dot": false
+    },
+    "elements": {
+      "downloadsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_downloads": {
+            "type": "staticText",
+            "name": "hf_downloads",
+            "isDynamic": true,
+            "allowHtml": true,
+            "useLabel": false,
+            "showRefreshButton": true,
+            "retriever": "retrievers/hf_downloads.sh",
+            "retrieverParams": {
+              "WORKFLOW": "$drona_create_manage_mode",
+              "OPEN": "yes"
+            }
+          }
+        }
+      }
+    },
+    "condition": "drona_create_manage_mode.download"
+  },
+  "howCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "HOW TO RUN",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "HOW TO RUN",
+      "dot": false
+    },
+    "elements": {
+      "howRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_how": {
+            "type": "dynamicRadioGroup",
+            "style": "button",
+            "name": "hf_how",
+            "label": "How to run",
+            "useLabel": false,
+            "value": "once",
+            "retriever": "retrievers/hf_sessions_how.sh",
+            "retrieverParams": {
+              "MODE": "$drona_create_manage_mode"
+            },
+            "refreshInterval": "20",
+            "help": "Run once: a job answers your prompts (or a dataset) and ends. Model session: the job keeps the model loaded, so the next prompts are answered at once, without a new job; it ends after the idle limit. Use a loaded model: send prompts to a session that is running."
+          }
+        }
+      },
+      "idleRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_idle_minutes": {
+            "type": "number",
+            "name": "hf_idle_minutes",
+            "label": "Idle limit (min)",
+            "condition": "hf_how.session",
+            "value": "15",
+            "min": 1,
+            "help": "The job ends by itself after this many minutes without a new run. While it waits it keeps the GPU and is charged for it. The run time under resources is the longest the session can last."
+          }
+        },
+        "condition": "hf_how.session"
+      },
+      "waitingRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_waiting": {
+            "type": "staticText",
+            "name": "hf_waiting",
+            "useLabel": false,
+            "isDynamic": true,
+            "allowHtml": true,
+            "retriever": "retrievers/hf_sessions_waiting.sh",
+            "retrieverParams": {
+              "MODE": "$drona_create_manage_mode"
+            },
+            "refreshInterval": "20"
+          }
+        },
+        "condition": "!hf_how.loaded"
+      },
+      "loadedRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_loaded": {
+            "type": "dynamicSelect",
+            "name": "hf_loaded",
+            "label": "Loaded model",
+            "workflowTarget": true,
+            "autoSelect": "first",
+            "retriever": "retrievers/hf_sessions_loaded.sh",
+            "retrieverParams": {
+              "MODE": "$drona_create_manage_mode"
+            },
+            "refreshInterval": "20",
+            "help": "The models that are loaded in your running sessions. Prompts go to the model at once; while it is still loading or answering, they wait."
+          },
+          "hf_end_session": {
+            "type": "checkbox",
+            "style": "button",
+            "name": "hf_end_session",
+            "label": "End session",
+            "value": "yes",
+            "compact": true,
+            "resetAfterSubmit": true,
+            "help": "End the job after the current answers and free its resources. To stop at once, cancel the job under My runs."
+          }
+        },
+        "condition": "hf_how.loaded"
+      },
+      "sendButtons": {
+        "type": "buttonLabels",
+        "submit": "Send",
+        "manage": false,
+        "condition": "hf_how.loaded && hf_end_session."
+      },
+      "endButtons": {
+        "type": "buttonLabels",
+        "submit": "End session",
+        "manage": false,
+        "condition": "hf_how.loaded && !hf_end_session."
+      }
+    },
+    "condition": "drona_create_manage_mode.inference"
+  },
+  "hubCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "DOWNLOAD FROM THE HUB",
+    "condition": "drona_create_manage_mode.download",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "DOWNLOAD FROM THE HUB",
+      "dot": false,
+      "summary": "$hf_repo_type $hf_model_id$hf_dataset_id · revision $hf_revision · files $hf_patterns · to $hf_download_dir"
+    },
+    "elements": {
+      "kindRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_repo_type": {
+            "type": "radioGroup",
+            "name": "hf_repo_type",
+            "label": "What to download",
+            "options": [
+              {
+                "value": "model",
+                "label": "🤗 Model"
+              },
+              {
+                "value": "dataset",
+                "label": "📚 Dataset"
+              }
+            ],
+            "value": "model",
+            "help": "A model (weights, tokenizer, config) or a dataset (its data files). Both land in a plain folder that you can give to Inference and Fine-tuning."
+          }
+        }
+      },
+      "modelRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_repo_type.model",
+        "elements": {
+          "hf_model_id": {
+            "type": "autocompleteSelect",
+            "name": "hf_model_id",
+            "label": "Model",
+            "retriever": "retrievers/hf_search_models.sh",
+            "placeholder": "Search the Hub, e.g. smollm, llama, bert ...",
+            "help": "Type at least 2 letters to search the Hugging Face Hub (most downloaded first), or type a full id like org/name, also for private models."
+          },
+          "hf_model_card": {
+            "type": "staticText",
+            "name": "hf_model_card",
+            "isDynamic": true,
+            "allowHtml": true,
+            "useLabel": false,
+            "retriever": "retrievers/hf_model_card.sh",
+            "retrieverParams": {
+              "REPO": "$hf_model_id"
+            }
+          }
+        }
+      },
+      "datasetRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_repo_type.dataset",
+        "elements": {
+          "hf_dataset_id": {
+            "type": "autocompleteSelect",
+            "name": "hf_dataset_id",
+            "label": "Dataset",
+            "retriever": "retrievers/hf_search_datasets.sh",
+            "placeholder": "Search the Hub, e.g. imdb, squad, alpaca ...",
+            "help": "Type at least 2 letters to search the Hugging Face Hub (most downloaded first), or type a full id like org/name, also for private datasets."
+          },
+          "hf_dataset_card": {
+            "type": "staticText",
+            "name": "hf_dataset_card",
+            "isDynamic": true,
+            "allowHtml": true,
+            "useLabel": false,
+            "retriever": "retrievers/hf_dataset_card.sh",
+            "retrieverParams": {
+              "REPO": "$hf_dataset_id"
+            }
+          }
+        }
+      },
+      "optionsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_revision": {
+            "type": "text",
+            "name": "hf_revision",
+            "label": "Revision",
+            "placeholder": "main",
+            "help": "Branch, tag or commit of the repo. Empty: main."
+          },
+          "hf_patterns": {
+            "type": "text",
+            "name": "hf_patterns",
+            "label": "Only these files",
+            "placeholder": "all files",
+            "help": "File patterns, separated by spaces, e.g. *.safetensors *.json tokenizer* to skip other weight formats (.bin, .gguf, .onnx) in repos that have several. Empty: everything."
+          },
+          "hf_download_dir": {
+            "type": "picker",
+            "name": "hf_download_dir",
+            "label": "Download folder",
+            "remoteLabel": "local",
+            "localLabel": "cluster",
+            "showFiles": "False",
+            "files": "False",
+            "allowCreateDir": "True",
+            "help": "Where the files go. Empty: $SCRATCH/huggingface/models/<org>/<name> (or datasets/...). The files go directly into the folder you pick, so use a separate folder for each model or dataset (New folder in the browser makes one). Downloading again into the same folder resumes and only fetches what is missing or changed."
+          }
+        }
+      },
+      "runAsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_run_as": {
+            "type": "radioGroup",
+            "name": "hf_run_as",
+            "label": "Run as",
+            "options": [
+              {
+                "value": "auto",
+                "label": "Automatic"
+              },
+              {
+                "value": "login",
+                "label": "Login node"
+              },
+              {
+                "value": "slurm",
+                "label": "Slurm job"
+              }
+            ],
+            "value": "auto",
+            "help": "Login node: the download starts at once, without a job, and goes on when you close the browser; if the node cannot be reached, a Slurm job is submitted instead. Slurm job: waits in the queue and runs on a compute node; for large downloads. Automatic: the login node for small downloads (under 5 GB, unless the cluster sets another limit), otherwise a Slurm job. Generate says which one it is."
+          },
+          "hf_force": {
+            "type": "checkbox",
+            "name": "hf_force",
+            "resetAfterSubmit": true,
+            "label": "Download everything again",
+            "value": "yes",
+            "help": "Fetches every file anew, also those that are already in the folder, e.g. when you think a file is damaged. Off: complete files are kept and only missing or changed ones are fetched."
+          }
+        }
+      },
+      "loginRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_login_note": {
+            "type": "staticText",
+            "allowHtml": true,
+            "useLabel": false,
+            "value": "<div style='background:#f8f9fa;border-left:3px solid #FF9D00;border-radius:4px;padding:5px 10px;font-size:0.88em;color:#495057'>&#128273; Gated or private repo? Accept its terms on the Hub page, then log in once on the cluster with <code>hf auth login</code>. The job uses the saved token; it never goes into the workflow files.</div>"
+          }
+        }
+      },
+      "downloadButtons": {
+        "type": "buttonLabels",
+        "submit": "Download",
+        "manage": "Open in My runs"
+      }
+    }
+  },
+  "jobCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "JOB",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "JOB",
+      "dot": false
+    },
+    "elements": {
+      "runDestinationFinal": {
+        "$ref": "$DRONA_RUNTIME_DIR/forms/drona_job_destination.json#/drona_runDestinationFinal"
+      }
+    },
+    "condition": "drona_create_manage_mode.finetune || (drona_create_manage_mode.inference && !hf_how.loaded)"
+  },
+  "modelCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "MODEL",
+    "condition": "!drona_create_manage_mode.download && (!drona_create_manage_mode.inference || !hf_how.loaded)",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "MODEL",
+      "dot": false,
+      "summary": "$hf_local_model$hf_infer_model$hf_model_folder"
+    },
+    "elements": {
+      "modelSourceRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_model_source": {
+            "type": "radioGroup",
+            "name": "hf_model_source",
+            "label": "Model from",
+            "options": [
+              {
+                "value": "downloads",
+                "label": "📦 Your downloads"
+              },
+              {
+                "value": "hub",
+                "label": "🔍 Search the Hub"
+              },
+              {
+                "value": "folder",
+                "label": "📂 A folder"
+              }
+            ],
+            "value": "downloads",
+            "help": "Your downloads: models fetched earlier with the Download workflow (or by an earlier run); the job reads them from scratch. Search the Hub: any model on the Hugging Face Hub; when it is not downloaded yet, the job downloads it first, into your downloads, so the next run reuses it. A folder: any model folder, e.g. the final_model of a fine-tuning run."
+          }
+        }
+      },
+      "modelDownloadsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_model_source.downloads",
+        "elements": {
+          "hf_local_model": {
+            "type": "dynamicSelect",
+            "name": "hf_local_model",
+            "label": "Model",
+            "retriever": "retrievers/hf_my_models.sh",
+            "help": "The models you downloaded (newest first). Empty? Pick \"Search the Hub\" instead, or run the Download workflow first.",
+            "retrieverParams": {
+              "WORKFLOW": "$drona_create_manage_mode"
+            }
+          }
+        }
+      },
+      "modelHubRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_model_source.hub",
+        "elements": {
+          "hf_infer_model": {
+            "type": "autocompleteSelect",
+            "name": "hf_infer_model",
+            "label": "Model",
+            "retriever": "retrievers/hf_search_models.sh",
+            "placeholder": "Search the Hub, e.g. smollm, llama, phi ...",
+            "help": "Type at least 2 letters to search the Hugging Face Hub (most downloaded first), or type a full id like org/name. Inference: text-generation models (GPT-style and T5-style). Fine-tuning: also encoder models such as BERT for classification. The card below says how much the job downloads first."
+          },
+          "hf_infer_model_card": {
+            "type": "staticText",
+            "name": "hf_infer_model_card",
+            "isDynamic": true,
+            "allowHtml": true,
+            "useLabel": false,
+            "retriever": "retrievers/hf_model_card.sh",
+            "retrieverParams": {
+              "REPO": "$hf_infer_model",
+              "WORKFLOW": "$drona_create_manage_mode"
+            }
+          }
+        }
+      },
+      "modelFolderRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_model_source.folder",
+        "elements": {
+          "hf_model_folder": {
+            "type": "picker",
+            "name": "hf_model_folder",
+            "label": "Model folder",
+            "remoteLabel": "local",
+            "localLabel": "cluster",
+            "showFiles": "False",
+            "files": "False",
+            "help": "A folder with config.json and the weights (as written by save_pretrained), e.g. <run>/results/final_model of a fine-tuning run."
+          }
+        }
+      }
+    }
+  },
+  "inputCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "INPUT",
+    "condition": "drona_create_manage_mode.inference && (!hf_how.loaded || hf_end_session.)",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "INPUT",
+      "dot": false,
+      "summary": "$hf_input_source $hf_local_dataset$hf_infer_dataset · column $hf_column · split $hf_split · $hf_max_samples samples"
+    },
+    "elements": {
+      "inputSourceRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_input_source": {
+            "type": "radioGroup",
+            "name": "hf_input_source",
+            "label": "Input",
+            "options": [
+              {
+                "value": "text",
+                "label": "✏️ My prompts"
+              },
+              {
+                "value": "downloads",
+                "label": "📦 A downloaded dataset"
+              },
+              {
+                "value": "hub",
+                "label": "🔍 A Hub dataset"
+              }
+            ],
+            "value": "text",
+            "help": "My prompts: the text you type below. A dataset: the model answers the first samples of one of its text columns."
+          }
+        },
+        "condition": "!hf_how.loaded"
+      },
+      "promptsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_how.loaded || hf_input_source.text",
+        "elements": {
+          "hf_prompts": {
+            "type": "textarea",
+            "name": "hf_prompts",
+            "label": "Prompts",
+            "rows": 5,
+            "value": "Explain in two sentences what a GPU is.\nWrite a haiku about supercomputers.",
+            "help": "One prompt per line. For prompts that span several lines, edit the \"prompts\" list in config.json in the preview."
+          }
+        }
+      },
+      "datasetDownloadsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "!hf_how.loaded && hf_input_source.downloads",
+        "elements": {
+          "hf_local_dataset": {
+            "type": "dynamicSelect",
+            "name": "hf_local_dataset",
+            "label": "Dataset",
+            "retriever": "retrievers/hf_my_datasets.sh",
+            "help": "The datasets you downloaded with the Download workflow (newest first).",
+            "retrieverParams": {
+              "WORKFLOW": "$drona_create_manage_mode"
+            }
+          }
+        }
+      },
+      "datasetHubRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "!hf_how.loaded && hf_input_source.hub",
+        "elements": {
+          "hf_infer_dataset": {
+            "type": "autocompleteSelect",
+            "name": "hf_infer_dataset",
+            "label": "Dataset",
+            "retriever": "retrievers/hf_search_datasets.sh",
+            "placeholder": "Search the Hub, e.g. imdb, squad, alpaca ...",
+            "help": "Type at least 2 letters to search the Hub, or a full id like org/name. The job loads it into the Hugging Face cache on scratch; for big datasets, use the Download workflow first."
+          },
+          "hf_infer_dataset_card": {
+            "type": "staticText",
+            "name": "hf_infer_dataset_card",
+            "isDynamic": true,
+            "allowHtml": true,
+            "useLabel": false,
+            "retriever": "retrievers/hf_dataset_card.sh",
+            "retrieverParams": {
+              "REPO": "$hf_infer_dataset"
+            }
+          }
+        }
+      },
+      "datasetOptionsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "!hf_how.loaded && !hf_input_source.text",
+        "elements": {
+          "hf_split": {
+            "type": "text",
+            "name": "hf_split",
+            "label": "Split",
+            "placeholder": "test, validation or train",
+            "help": "The part of the dataset to use. Empty: test, else validation, else train."
+          },
+          "hf_column": {
+            "type": "text",
+            "name": "hf_column",
+            "label": "Text column",
+            "placeholder": "found automatically",
+            "help": "The column with the input text. Empty: the first of text, prompt, question, instruction, input, ... that the dataset has (the job log names the one it took)."
+          },
+          "hf_max_samples": {
+            "type": "number",
+            "name": "hf_max_samples",
+            "label": "Samples",
+            "value": "20",
+            "help": "How many samples (from the start of the split) the model answers. 0: all of them."
+          }
+        }
+      }
+    }
+  },
+  "generationCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "GENERATION",
+    "condition": "drona_create_manage_mode.inference && (!hf_how.loaded || hf_end_session.)",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "GENERATION",
+      "dot": false,
+      "summary": "$hf_max_new_tokens new tokens · $hf_decoding · temperature $hf_temperature · top-p $hf_top_p · top-k $hf_top_k · batch $hf_batch_size · $hf_dtype · chat $hf_chat"
+    },
+    "elements": {
+      "genRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_max_new_tokens": {
+            "type": "number",
+            "name": "hf_max_new_tokens",
+            "label": "Max new tokens",
+            "value": "256",
+            "help": "The longest answer, in tokens (about 3/4 of a word each). Generation stops earlier at the model's end token."
+          },
+          "hf_decoding": {
+            "type": "select",
+            "name": "hf_decoding",
+            "label": "Decoding",
+            "options": [
+              {
+                "value": "sample",
+                "label": "Sampling (varied)"
+              },
+              {
+                "value": "greedy",
+                "label": "Greedy (always the same)"
+              }
+            ],
+            "value": {
+              "value": "sample",
+              "label": "Sampling (varied)"
+            },
+            "help": "Sampling picks each next token at random among the likely ones (temperature, top-p, top-k); greedy always takes the most likely token, so a run repeats exactly."
+          },
+          "hf_batch_size": {
+            "type": "number",
+            "name": "hf_batch_size",
+            "label": "Batch size",
+            "value": "4",
+            "help": "Inputs generated together. Larger is faster on a GPU until the memory runs out; lower it after an out-of-memory error."
+          }
+        }
+      },
+      "samplingRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_decoding.sample",
+        "elements": {
+          "hf_temperature": {
+            "type": "number",
+            "name": "hf_temperature",
+            "label": "Temperature",
+            "value": "0.7",
+            "step": "0.1",
+            "help": "Higher is more creative, lower more focused (0.1 to 1.5 is usual)."
+          },
+          "hf_top_p": {
+            "type": "number",
+            "name": "hf_top_p",
+            "label": "Top-p",
+            "value": "0.9",
+            "step": "0.05",
+            "help": "Sample only from the most likely tokens that together have this probability (1: no limit)."
+          },
+          "hf_top_k": {
+            "type": "number",
+            "name": "hf_top_k",
+            "label": "Top-k",
+            "value": "50",
+            "help": "Sample only from this many most likely tokens (0: no limit)."
+          }
+        }
+      },
+      "genMoreCollapse": {
+        "type": "collapsibleRowContainer",
+        "title": "MORE",
+        "default_state": "collapsed",
+        "layout": {
+          "preset": "card",
+          "title": "MORE",
+          "compact": true,
+          "summary": "$hf_dtype · chat $hf_chat · seed $hf_seed"
+        },
+        "elements": {
+          "genMoreRow": {
+            "type": "rowContainer",
+            "label": "",
+            "elements": {
+              "hf_dtype": {
+                "type": "select",
+                "name": "hf_dtype",
+                "label": "Precision",
+                "options": [
+                  {
+                    "value": "auto",
+                    "label": "Automatic"
+                  },
+                  {
+                    "value": "bfloat16",
+                    "label": "bfloat16"
+                  },
+                  {
+                    "value": "float16",
+                    "label": "float16"
+                  },
+                  {
+                    "value": "float32",
+                    "label": "float32"
+                  }
+                ],
+                "value": {
+                  "value": "auto",
+                  "label": "Automatic"
+                },
+                "help": "Number format of the weights. Automatic: bfloat16 on GPUs that support it (H100, A30, A40, Intel Max ...), else float16; float32 on CPU. float32 needs twice the memory.",
+                "condition": "!hf_how.loaded"
+              },
+              "hf_chat": {
+                "type": "select",
+                "name": "hf_chat",
+                "label": "Chat format",
+                "options": [
+                  {
+                    "value": "auto",
+                    "label": "When the model has one"
+                  },
+                  {
+                    "value": "yes",
+                    "label": "Yes"
+                  },
+                  {
+                    "value": "no",
+                    "label": "No (plain text)"
+                  }
+                ],
+                "value": {
+                  "value": "auto",
+                  "label": "When the model has one"
+                },
+                "help": "Chat (instruct) models answer best when each prompt is wrapped in their chat template, as a user message. Plain text continues the prompt as it is, as base models expect."
+              },
+              "hf_seed": {
+                "type": "number",
+                "name": "hf_seed",
+                "label": "Seed",
+                "value": "42",
+                "help": "Random seed: the same seed, model and settings give the same samples."
+              }
+            }
+          },
+          "systemRow": {
+            "type": "rowContainer",
+            "label": "",
+            "condition": "!hf_chat.no",
+            "elements": {
+              "hf_system_prompt": {
+                "type": "text",
+                "name": "hf_system_prompt",
+                "label": "System prompt",
+                "placeholder": "e.g. You are a concise assistant.",
+                "help": "Instructions placed before every prompt as a system message (chat format only). Empty: none."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "hf_answers": {
+    "type": "staticText",
+    "name": "hf_answers",
+    "useLabel": false,
+    "isDynamic": true,
+    "allowHtml": true,
+    "showRefreshButton": true,
+    "refreshInterval": "10",
+    "condition": "drona_create_manage_mode.inference && hf_how.loaded && !hf_loaded.",
+    "retriever": "retrievers/hf_results.sh",
+    "retrieverParams": {
+      "WORKFLOW": "$hf_loaded"
+    },
+    "layout": {
+      "preset": "card",
+      "title": "ANSWERS",
+      "dot": false,
+      "collapsible": true
+    }
+  },
+  "dataCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "TRAINING DATA",
+    "condition": "drona_create_manage_mode.finetune",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "TRAINING DATA",
+      "dot": false,
+      "summary": "$hf_ft_local_dataset$hf_ft_hub_dataset$hf_ft_data_file · subset $hf_ft_subset · train $hf_ft_train_split · eval $hf_ft_eval_split · $hf_ft_max_samples samples"
+    },
+    "elements": {
+      "ftSourceRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_ft_data_source": {
+            "type": "radioGroup",
+            "name": "hf_ft_data_source",
+            "label": "Data from",
+            "options": [
+              {
+                "value": "downloads",
+                "label": "📦 A downloaded dataset"
+              },
+              {
+                "value": "hub",
+                "label": "🔍 A Hub dataset"
+              },
+              {
+                "value": "file",
+                "label": "📄 My own file"
+              }
+            ],
+            "value": "hub",
+            "help": "A downloaded dataset (Download workflow), any dataset on the Hub (loaded into the Hugging Face cache on scratch), or your own file: JSON lines, JSON, CSV/TSV or Parquet, one sample per row."
+          }
+        }
+      },
+      "ftDownloadsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_ft_data_source.downloads",
+        "elements": {
+          "hf_ft_local_dataset": {
+            "type": "dynamicSelect",
+            "name": "hf_ft_local_dataset",
+            "label": "Dataset",
+            "retriever": "retrievers/hf_my_datasets.sh",
+            "retrieverParams": {
+              "WORKFLOW": "$drona_create_manage_mode"
+            },
+            "help": "The datasets you downloaded with the Download workflow (newest first)."
+          }
+        }
+      },
+      "ftHubRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_ft_data_source.hub",
+        "elements": {
+          "hf_ft_hub_dataset": {
+            "type": "autocompleteSelect",
+            "name": "hf_ft_hub_dataset",
+            "label": "Dataset",
+            "retriever": "retrievers/hf_search_datasets.sh",
+            "placeholder": "Search the Hub, e.g. imdb, alpaca, sst2 ...",
+            "help": "Type at least 2 letters to search the Hub, or a full id like org/name. The card shows its subsets, splits and columns."
+          },
+          "hf_ft_hub_dataset_card": {
+            "type": "staticText",
+            "name": "hf_ft_hub_dataset_card",
+            "isDynamic": true,
+            "allowHtml": true,
+            "useLabel": false,
+            "retriever": "retrievers/hf_dataset_card.sh",
+            "retrieverParams": {
+              "REPO": "$hf_ft_hub_dataset",
+              "SUBSET": "$hf_ft_subset"
+            }
+          }
+        }
+      },
+      "ftFileRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_ft_data_source.file",
+        "elements": {
+          "hf_ft_data_file": {
+            "type": "picker",
+            "name": "hf_ft_data_file",
+            "label": "Data file",
+            "remoteLabel": "local",
+            "localLabel": "cluster",
+            "showFiles": "True",
+            "allowedFileTypes": "jsonl,json,csv,tsv,parquet,txt",
+            "help": "A .jsonl, .json, .csv, .tsv or .parquet file with one sample per row, e.g. {\"prompt\": \"...\", \"response\": \"...\"} per line. Its columns are checked when you press Generate."
+          }
+        }
+      },
+      "ftSplitRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "!hf_ft_data_source.file",
+        "elements": {
+          "hf_ft_subset": {
+            "type": "text",
+            "name": "hf_ft_subset",
+            "label": "Subset",
+            "placeholder": "default",
+            "help": "For datasets with several subsets (configs), e.g. sst2 of nyu-mll/glue. Empty: the default one."
+          },
+          "hf_ft_train_split": {
+            "type": "text",
+            "name": "hf_ft_train_split",
+            "label": "Training split",
+            "value": "train",
+            "help": "The split to train on."
+          },
+          "hf_ft_eval_split": {
+            "type": "text",
+            "name": "hf_ft_eval_split",
+            "label": "Evaluation split",
+            "placeholder": "hold out a part",
+            "help": "A split to evaluate on after each epoch, e.g. validation or test. Empty: a part of the training split is held out (Held out)."
+          }
+        }
+      },
+      "ftSampleRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_ft_sample": {
+            "type": "staticText",
+            "name": "hf_ft_sample",
+            "isDynamic": true,
+            "allowHtml": true,
+            "useLabel": false,
+            "retriever": "retrievers/hf_dataset_sample.sh",
+            "retrieverParams": {
+              "SOURCE": "$hf_ft_data_source",
+              "LOCAL": "$hf_ft_local_dataset",
+              "REPO": "$hf_ft_hub_dataset",
+              "FILE": "$hf_ft_data_file",
+              "SUBSET": "$hf_ft_subset",
+              "SPLIT": "$hf_ft_train_split"
+            }
+          }
+        }
+      },
+      "ftSizeRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_ft_eval_fraction": {
+            "type": "number",
+            "name": "hf_ft_eval_fraction",
+            "label": "Held out",
+            "value": "0.1",
+            "step": "0.05",
+            "min": "0",
+            "max": "0.5",
+            "help": "Fraction of the training split kept apart for evaluation when no evaluation split is given (0: no evaluation)."
+          },
+          "hf_ft_max_samples": {
+            "type": "number",
+            "name": "hf_ft_max_samples",
+            "label": "Samples",
+            "value": "0",
+            "help": "Train on this many randomly picked samples (0: all). A few hundred make a quick test run."
+          },
+          "hf_ft_max_length": {
+            "type": "number",
+            "name": "hf_ft_max_length",
+            "label": "Max length",
+            "value": "512",
+            "help": "Longest sample in tokens; longer ones are cut. Memory grows with it."
+          }
+        }
+      }
+    }
+  },
+  "taskCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "TASK",
+    "condition": "drona_create_manage_mode.finetune",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "TASK",
+      "dot": false,
+      "summary": "$hf_task · $hf_ft_lm_format · text $hf_ft_text_column · prompt $hf_ft_prompt_column · context $hf_ft_context_column · response $hf_ft_response_column · label $hf_ft_label_column"
+    },
+    "elements": {
+      "taskRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_task": {
+            "type": "radioGroup",
+            "name": "hf_task",
+            "label": "Train the model to",
+            "options": [
+              {
+                "value": "causal_lm",
+                "label": "✍️ Generate text"
+              },
+              {
+                "value": "classification",
+                "label": "🏷️ Classify text"
+              }
+            ],
+            "value": "causal_lm",
+            "help": "Generate text: the model learns to continue or answer like your data (causal language model, e.g. SmolLM, Llama). Classify: the model learns to put a label on a text (e.g. sentiment); encoder models like BERT work well, decoder models too."
+          }
+        }
+      },
+      "lmFormatRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_task.causal_lm",
+        "elements": {
+          "hf_ft_lm_format": {
+            "type": "radioGroup",
+            "name": "hf_ft_lm_format",
+            "label": "Samples are",
+            "options": [
+              {
+                "value": "pair",
+                "label": "💬 Prompt + response"
+              },
+              {
+                "value": "text",
+                "label": "📜 Plain text"
+              }
+            ],
+            "value": "pair",
+            "help": "Prompt and response: the model learns to give the response for the prompt; only the response counts in the loss (instruction tuning, e.g. alpaca). Plain text: the model learns all of the text (domain adaptation)."
+          },
+          "hf_ft_chat": {
+            "type": "select",
+            "name": "hf_ft_chat",
+            "label": "Chat format",
+            "options": [
+              {
+                "value": "auto",
+                "label": "When the model has one"
+              },
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No (prompt, new line, response)"
+              }
+            ],
+            "value": {
+              "value": "auto",
+              "label": "When the model has one"
+            },
+            "condition": "hf_ft_lm_format.pair",
+            "help": "Wrap each prompt and response in the model's chat template (as a user and an assistant message), so the tuned model answers in chat. Automatic: when the model has a template."
+          }
+        }
+      },
+      "columnsRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_ft_text_column": {
+            "type": "text",
+            "name": "hf_ft_text_column",
+            "label": "Text column",
+            "placeholder": "found automatically",
+            "condition": "hf_task.classification || hf_ft_lm_format.text",
+            "help": "The column with the text. Empty: the first of text, sentence, content, document, review ... that the data has."
+          },
+          "hf_ft_prompt_column": {
+            "type": "text",
+            "name": "hf_ft_prompt_column",
+            "label": "Prompt column",
+            "placeholder": "found automatically",
+            "condition": "hf_task.causal_lm && hf_ft_lm_format.pair",
+            "help": "The column with the prompt. Empty: the first of prompt, instruction, question, input, query."
+          },
+          "hf_ft_context_column": {
+            "type": "text",
+            "name": "hf_ft_context_column",
+            "label": "Context column",
+            "placeholder": "none",
+            "condition": "hf_task.causal_lm && hf_ft_lm_format.pair",
+            "help": "Optional: a column with text the prompt refers to, e.g. input in tatsu-lab/alpaca or context in rajpurkar/squad. It goes below the prompt, in rows that have any. Empty: not used."
+          },
+          "hf_ft_response_column": {
+            "type": "text",
+            "name": "hf_ft_response_column",
+            "label": "Response column",
+            "placeholder": "found automatically",
+            "condition": "hf_task.causal_lm && hf_ft_lm_format.pair",
+            "help": "The column with the answer the model should learn. Empty: the first of response, output, answer, completion, target."
+          },
+          "hf_ft_label_column": {
+            "type": "text",
+            "name": "hf_ft_label_column",
+            "label": "Label column",
+            "placeholder": "found automatically",
+            "condition": "hf_task.classification",
+            "help": "The column with the class: names (e.g. pos/neg) or numbers. Empty: label, labels, class, category or target."
+          }
+        }
+      }
+    }
+  },
+  "trainingCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "TRAINING",
+    "condition": "drona_create_manage_mode.finetune",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "TRAINING",
+      "dot": false,
+      "summary": "$hf_ft_method · $hf_ft_epochs epochs · lr $hf_ft_lr · batch $hf_ft_batch_size × $hf_ft_grad_accum · r $hf_ft_lora_r"
+    },
+    "elements": {
+      "methodRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_ft_method": {
+            "type": "radioGroup",
+            "name": "hf_ft_method",
+            "label": "Method",
+            "options": [
+              {
+                "value": "lora",
+                "label": "🪶 LoRA (light)"
+              },
+              {
+                "value": "full",
+                "label": "🏋️ Full fine-tuning"
+              }
+            ],
+            "value": "lora",
+            "help": "LoRA trains small adapter matrices next to the frozen model: little GPU memory, fast, and the usual choice for models above ~1B parameters. Full fine-tuning trains every weight: needs about 16 bytes per parameter of GPU memory (a 1B model about 16 GB)."
+          }
+        }
+      },
+      "hyperRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_ft_epochs": {
+            "type": "number",
+            "name": "hf_ft_epochs",
+            "label": "Epochs",
+            "value": "1",
+            "step": "0.5",
+            "min": "0",
+            "help": "Passes over the training data; a checkpoint is saved after each."
+          },
+          "hf_ft_lr": {
+            "type": "text",
+            "name": "hf_ft_lr",
+            "label": "Learning rate",
+            "placeholder": "automatic",
+            "help": "Step size of the optimizer (AdamW, cosine schedule). Empty: 2e-4 for LoRA, 2e-5 for full fine-tuning."
+          },
+          "hf_ft_batch_size": {
+            "type": "number",
+            "name": "hf_ft_batch_size",
+            "label": "Batch size",
+            "value": "8",
+            "min": "1",
+            "help": "Samples per step on each GPU. Lower it after an out-of-memory error and raise Accumulate to keep the effective batch."
+          },
+          "hf_ft_grad_accum": {
+            "type": "number",
+            "name": "hf_ft_grad_accum",
+            "label": "Accumulate",
+            "value": "1",
+            "min": "1",
+            "help": "Steps whose gradients add up before each update: effective batch = batch size × this × GPUs."
+          }
+        }
+      },
+      "loraRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_ft_method.lora",
+        "elements": {
+          "hf_ft_lora_r": {
+            "type": "number",
+            "name": "hf_ft_lora_r",
+            "label": "LoRA rank",
+            "value": "16",
+            "min": "1",
+            "help": "Size of the adapters (r). 8 to 64 is usual; larger learns more and uses more memory."
+          },
+          "hf_ft_lora_alpha": {
+            "type": "number",
+            "name": "hf_ft_lora_alpha",
+            "label": "LoRA alpha",
+            "value": "32",
+            "min": "1",
+            "help": "Scale of the adapters; often twice the rank."
+          },
+          "hf_ft_lora_dropout": {
+            "type": "number",
+            "name": "hf_ft_lora_dropout",
+            "label": "LoRA dropout",
+            "value": "0.05",
+            "step": "0.05",
+            "min": "0",
+            "max": "0.5",
+            "help": "Dropout on the adapters."
+          },
+          "hf_ft_lora_targets": {
+            "type": "text",
+            "name": "hf_ft_lora_targets",
+            "label": "Target modules",
+            "value": "all-linear",
+            "help": "Layers that get adapters: all-linear (every linear layer, recommended), or names such as q_proj v_proj."
+          }
+        }
+      },
+      "quantRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "hf_ft_method.lora",
+        "elements": {
+          "hf_ft_4bit": {
+            "type": "checkbox",
+            "name": "hf_ft_4bit",
+            "label": "Load the model in 4 bits (QLoRA)",
+            "value": "yes",
+            "help": "Keeps the frozen model in 4-bit precision (bitsandbytes), about a quarter of the memory, so bigger models fit on one GPU; slightly slower. NVIDIA GPUs only. The result is the adapter alone, which Inference loads on top of the base model."
+          }
+        }
+      },
+      "ftMoreCollapse": {
+        "type": "collapsibleRowContainer",
+        "title": "MORE",
+        "default_state": "collapsed",
+        "layout": {
+          "preset": "card",
+          "title": "MORE",
+          "compact": true,
+          "summary": "max steps $hf_ft_max_steps · warmup $hf_ft_warmup · decay $hf_ft_weight_decay · keep $hf_ft_keep checkpoints · seed $hf_ft_seed"
+        },
+        "elements": {
+          "ftMoreRow1": {
+            "type": "rowContainer",
+            "label": "",
+            "elements": {
+              "hf_ft_max_steps": {
+                "type": "number",
+                "name": "hf_ft_max_steps",
+                "label": "Max steps",
+                "value": "0",
+                "min": "0",
+                "help": "Stop after this many updates, whatever the epochs (0: no limit). Handy for a quick test."
+              },
+              "hf_ft_warmup": {
+                "type": "number",
+                "name": "hf_ft_warmup",
+                "label": "Warmup",
+                "value": "0.03",
+                "step": "0.01",
+                "min": "0",
+                "max": "0.5",
+                "help": "Fraction of the steps in which the learning rate rises from 0."
+              },
+              "hf_ft_weight_decay": {
+                "type": "number",
+                "name": "hf_ft_weight_decay",
+                "label": "Weight decay",
+                "value": "0",
+                "step": "0.01",
+                "min": "0",
+                "help": "AdamW weight decay."
+              },
+              "hf_ft_keep": {
+                "type": "number",
+                "name": "hf_ft_keep",
+                "label": "Keep checkpoints",
+                "value": "2",
+                "min": "1",
+                "help": "How many of the latest checkpoints to keep (each is as big as the model for full fine-tuning)."
+              },
+              "hf_ft_seed": {
+                "type": "number",
+                "name": "hf_ft_seed",
+                "label": "Seed",
+                "value": "42",
+                "help": "Random seed for shuffling, the held-out part and initialisation."
+              }
+            }
+          },
+          "ftMoreRow2": {
+            "type": "rowContainer",
+            "label": "",
+            "elements": {
+              "hf_ft_grad_ckpt": {
+                "type": "checkbox",
+                "name": "hf_ft_grad_ckpt",
+                "label": "Gradient checkpointing",
+                "value": "yes",
+                "help": "Recomputes activations instead of storing them: much less memory for long samples or big models, about 30% slower."
+              },
+              "hf_ft_wandb": {
+                "type": "checkbox",
+                "name": "hf_ft_wandb",
+                "label": "Log to Weights & Biases",
+                "value": "yes",
+                "help": "Sends loss and metrics to wandb.ai. Log in once on the cluster with  wandb login  (the key stays in ~/.netrc, never in the workflow files). Needs the wandb package in the software."
+              },
+              "hf_ft_wandb_project": {
+                "type": "text",
+                "name": "hf_ft_wandb_project",
+                "label": "W&B project",
+                "value": "drona-huggingface",
+                "condition": "!hf_ft_wandb.",
+                "help": "Project name on wandb.ai."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "slurmCollapse": {
+    "type": "collapsibleRowContainer",
+    "title": "RESOURCES",
+    "default_state": "expanded",
+    "layout": {
+      "preset": "card",
+      "title": "RESOURCES",
+      "dot": false,
+      "summary": "$drona_numgpu × $drona_gpu per node · nodes $drona_nodes · CPUs per node $hf_cpus · memory $drona_memory · run time $drona_walltime · account $drona_account · extra $drona_extra_slurm"
+    },
+    "elements": {
+      "acceleratorRow": {
+        "type": "rowContainer",
+        "elements": {
+          "drona_gpuDropdown": {
+            "type": "dynamicSelect",
+            "label": "Accelerator",
+            "name": "drona_gpu",
+            "retriever": "retrieve_gpus",
+            "help": "The GPU the model runs on, or CPU only (fine for small models and quick tests). \"Any NVIDIA GPU\" starts on whichever type is free first. Intel GPUs need software with PyTorch for Intel GPUs. Graphcore IPU is for small models (Run a model only): no queue, but the model is compiled first.",
+            "retrieverParams": {
+              "MODE": "$drona_create_manage_mode"
+            }
+          },
+          "drona_numgpus": {
+            "type": "number",
+            "label": "GPUs per node",
+            "name": "drona_numgpu",
+            "value": "1",
+            "condition": "!drona_gpu.none && !drona_gpu. && !drona_gpu.ipu",
+            "help": "Fine-tuning: one training process per GPU (data parallel). Inference: the model is spread over the GPUs when it does not fit on one."
+          },
+          "drona_nodes": {
+            "type": "number",
+            "label": "Nodes",
+            "name": "drona_nodes",
+            "value": "1",
+            "condition": "drona_create_manage_mode.finetune",
+            "help": "Fine-tuning on more than one node: the GPUs of all nodes train together as one job."
+          }
+        }
+      },
+      "softwareRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "hf_venv": {
+            "type": "dynamicSelect",
+            "name": "hf_venv",
+            "label": "Software",
+            "retriever": "retrievers/retrieve_hf_venvs.sh",
+            "retrieverParams": {
+              "WORKFLOW": "$drona_create_manage_mode",
+              "GPU": "$drona_gpu"
+            },
+            "help": "Automatic picks a shared environment of this cluster, or else one of your own, that has the Hugging Face libraries this job needs and a PyTorch for the accelerator above; the preview names it. The list shows only environments that suit the accelerator. Pick one yourself to use a newer transformers, extra packages, or the exact versions of an earlier run: your own and your groups' ModuLair environments (create_venv), or any other virtual environment by path. Inference needs torch and transformers (and accelerate for several GPUs); fine-tuning also accelerate and datasets (and peft for LoRA). Generate checks the environment and names what is missing.",
+            "autoSelect": "first"
+          },
+          "hf_venv_path": {
+            "type": "text",
+            "name": "hf_venv_path",
+            "label": "Virtual environment path",
+            "condition": "hf_venv.path",
+            "placeholder": "/scratch/user/<you>/venvs/hf",
+            "help": "The folder of the virtual environment (the one with bin/activate)."
+          }
+        },
+        "condition": "!drona_create_manage_mode.inference || !drona_gpu.ipu"
+      },
+      "ipuNoteRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "drona_create_manage_mode.inference && drona_gpu.ipu",
+        "elements": {
+          "hf_ipu_note": {
+            "type": "staticText",
+            "name": "hf_ipu_note",
+            "useLabel": false,
+            "isDynamic": true,
+            "allowHtml": true,
+            "retriever": "retrievers/hf_ipu_note.sh",
+            "retrieverParams": {
+              "GPU": "$drona_gpu"
+            },
+            "refreshInterval": "60"
+          }
+        }
+      },
+      "cpuMemTimeRow": {
+        "type": "rowContainer",
+        "elements": {
+          "hf_cpus": {
+            "type": "number",
+            "label": "CPUs per node",
+            "name": "hf_cpus",
+            "placeholder": "8 per GPU",
+            "help": "Cores on each node, for loading and preparing the data. Empty: 8 per GPU (8 on CPU only).",
+            "condition": "!drona_gpu.ipu"
+          },
+          "drona_memory": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory",
+            "label": "Memory (total)",
+            "help": "Memory for the whole job, all nodes together. It must hold the model while it loads. Empty: the cluster sets it from the number of cores.",
+            "condition": "!drona_gpu.ipu"
+          },
+          "drona_Walltime": {
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime"
+          }
+        }
+      },
+      "moreCollapse": {
+        "type": "collapsibleRowContainer",
+        "title": "MORE",
+        "default_state": "collapsed",
+        "layout": {
+          "preset": "card",
+          "title": "MORE",
+          "compact": true,
+          "summary": "account $drona_account · extra $drona_extra_slurm"
+        },
+        "elements": {
+          "accountExtraRow": {
+            "type": "rowContainer",
+            "elements": {
+              "drona_account": {
+                "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_account"
+              },
+              "drona_extraText": {
+                "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_extraText"
+              }
+            }
+          }
+        },
+        "condition": "!drona_gpu.ipu"
+      }
+    },
+    "condition": "drona_create_manage_mode.finetune || (drona_create_manage_mode.inference && !hf_how.loaded)"
+  },
+  "monitoringCollapse": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_monitoring_pvc.json#/drona_monitoringCollapse",
+    "title": "MONITORING",
+    "layout": {
+      "preset": "card",
+      "title": "MONITORING",
+      "dot": false,
+      "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s · PVC $drona_pvc_monitor s"
+    },
+    "condition": "(drona_create_manage_mode.finetune || (drona_create_manage_mode.inference && !hf_how.loaded)) && !drona_gpu.ipu"
+  }
+}

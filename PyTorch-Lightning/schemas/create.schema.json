@@ -15,7 +15,7 @@
         "type": "radioGroup",
         "name": "modelCategory",
         "label": "Task type",
-        "help": "Picks the train.py template. Custom: bare-bones template, any data. Vision: classification/segmentation/ViT on images (.png, .jpg, .jpeg, .bmp, .webp) or .pt tensors. Time series: LSTM/GRU/1D CNN/Transformer on .csv. Text: .csv, .tsv, .txt. Tabular: .csv. Audio: .wav, .mp3, .flac, .ogg. Generative: VAE/GAN/diffusion on images. Graph: PyTorch Geometric .pt.",
+        "help": "Picks the train.py template. The line below the buttons describes the selected task and the data it reads.",
         "options": [
           {
             "label": "Vision",
@@ -52,6 +52,70 @@
         ],
         "value": "computer_vision",
         "style": "button"
+      },
+      "taskNote_computer_vision": {
+        "type": "staticText",
+        "allowHtml": true,
+        "name": "taskNote_computer_vision",
+        "label": "",
+        "condition": "modelCategory.computer_vision",
+        "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">VISION</span> <span style=\"color:#64748b\">Image classification, segmentation and ViT on images (.png, .jpg, .jpeg, .bmp, .webp) or .pt tensors.</span></div>"
+      },
+      "taskNote_nlp": {
+        "type": "staticText",
+        "allowHtml": true,
+        "name": "taskNote_nlp",
+        "label": "",
+        "condition": "modelCategory.nlp",
+        "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">TEXT</span> <span style=\"color:#64748b\">Text models on .csv, .tsv or .txt files.</span></div>"
+      },
+      "taskNote_sequential": {
+        "type": "staticText",
+        "allowHtml": true,
+        "name": "taskNote_sequential",
+        "label": "",
+        "condition": "modelCategory.sequential",
+        "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">TIME SERIES</span> <span style=\"color:#64748b\">LSTM, GRU, 1D CNN or Transformer on .csv files.</span></div>"
+      },
+      "taskNote_tabular": {
+        "type": "staticText",
+        "allowHtml": true,
+        "name": "taskNote_tabular",
+        "label": "",
+        "condition": "modelCategory.tabular",
+        "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">TABULAR</span> <span style=\"color:#64748b\">Models on tables in .csv files.</span></div>"
+      },
+      "taskNote_audio": {
+        "type": "staticText",
+        "allowHtml": true,
+        "name": "taskNote_audio",
+        "label": "",
+        "condition": "modelCategory.audio",
+        "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">AUDIO</span> <span style=\"color:#64748b\">Models on .wav, .mp3, .flac or .ogg files.</span></div>"
+      },
+      "taskNote_gnn": {
+        "type": "staticText",
+        "allowHtml": true,
+        "name": "taskNote_gnn",
+        "label": "",
+        "condition": "modelCategory.gnn",
+        "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">GRAPH</span> <span style=\"color:#64748b\">Graph neural networks (PyTorch Geometric) on .pt graph data.</span></div>"
+      },
+      "taskNote_generative": {
+        "type": "staticText",
+        "allowHtml": true,
+        "name": "taskNote_generative",
+        "label": "",
+        "condition": "modelCategory.generative",
+        "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">GENERATIVE</span> <span style=\"color:#64748b\">VAE, GAN or diffusion models on images.</span></div>"
+      },
+      "taskNote_custom": {
+        "type": "staticText",
+        "allowHtml": true,
+        "name": "taskNote_custom",
+        "label": "",
+        "condition": "modelCategory.custom",
+        "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">CUSTOM</span> <span style=\"color:#64748b\">A bare-bones train.py for any data: you write the model and the data loading.</span></div>"
       }
     }
   },
@@ -1070,7 +1134,8 @@
     "layout": {
       "preset": "card",
       "title": "RESOURCES",
-      "dot": false
+      "dot": false,
+      "summary": "data workers $numWorkers · accelerator $drona_numgpu × $drona_gpu · memory $drona_memory · run time $drona_walltime · account $drona_account · extra $drona_extra_slurm"
     },
     "elements": {
       "ContainerNodes": {
@@ -1079,7 +1144,7 @@
         "elements": {
           "drona_nodes": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerTasks/elements/drona_nodes",
-            "label": "Number of nodes",
+            "label": "Nodes",
             "value": "1",
             "help": "Number of nodes to train on. Tasks are set automatically: one task per GPU on each node (one per node without GPUs), each with DataLoader workers + 1 CPUs."
           },
@@ -1101,16 +1166,17 @@
         "elements": {
           "drona_gpuDropdown": {
             "type": "dynamicSelect",
-            "label": "Use Accelerator",
+            "label": "Accelerator",
             "help": "Only select an accelerator if your job will utilize them. You might need to setup the environment for the accelerator you selected in the job script.",
             "name": "drona_gpu",
-            "retriever": "retrieve_gpus",
+            "retriever": "drona_slurm_gpu_types.sh",
+            "retrieverParams": { "VENDORS": "nvidia", "NONE_LAST": "yes" },
             "hideWhenSingle": true,
             "autoSelect": "first"
           },
           "drona_numgpus": {
             "type": "number",
-            "label": "#GPUs",
+            "label": "Number of accelerators",
             "help": "Number of accelerators you want to use.",
             "name": "drona_numgpu",
             "value": "1",
@@ -1165,7 +1231,7 @@
     "layout": {
       "preset": "card",
       "title": "MONITORING",
-      "summary": "CPU $drona_cpu_monitor · GPU $drona_gpu_monitor · TensorBoard $tbEnable"
+      "summary": "CPU $drona_cpu_monitor s · GPU $drona_gpu_monitor s · TensorBoard $tbEnable"
     },
     "elements": {
       "drona_monitoringRow": {

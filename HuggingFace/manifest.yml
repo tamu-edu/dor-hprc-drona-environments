@@ -1,0 +1,6 @@
+name: "HuggingFace"
+description: "Hugging Face models on the cluster: run a model on your text or a dataset (inference), fine-tune a model (full or LoRA, text generation or classification) on one or more GPUs, or download models and datasets to scratch. Software from the cluster's shared or your own virtual environment, checked at Generate. Shared Manage page: workflow actions, Job Resources card (efficiency, CPU/GPU monitoring charts) and logs."
+category: "ML"
+version: "0.1.0"
+author: "Marinus Pennings"
+requires_drona: ">=2.3"

@@ -100,6 +100,20 @@ def _parse_learning_rate(value):
     return text, None
 
 
+def _learning_rate_warning(lr):
+    """A warning for a valid learning rate that is very likely a typo (e.g. 1e3 for 1e-3)."""
+    num = float(lr)
+    if num > 1:
+        # 1e3 for 1e-3 is the common slip; for e.g. 3 there's no good guess
+        hint = " Did you mean {:g}?".format(1 / num) if num >= 10 else ""
+        return (f"Learning rate {lr} is unusually high (typical values are 1e-5 to 1e-1): "
+                f"training will most likely diverge.{hint}")
+    if num < 1e-7:
+        return (f"Learning rate {lr} is unusually low (typical values are 1e-5 to 1e-1): "
+                "the model will barely change during training.")
+    return None
+
+
 def _parse_seed(value):
     if value is None:
         return 42, None
@@ -283,8 +297,8 @@ def retrieve_driver_contents(mode, cancel_jobs=""):
         # create, or the mode not chosen yet
         file_path = base / "drivers" / "driver-create.sh"
         if mode == "create":
-            drona_add_additional_file("jobscripts/lightning-job.slurm", "Job Script")
-            drona_add_additional_file("jobscripts/env.sh", "env.sh")
+            drona_add_additional_file("jobscripts/lightning-job.slurm", "Job Script", preview_order=1)
+            drona_add_additional_file("jobscripts/env.sh", "env.sh", preview_order=2)
     with open(file_path, "r", encoding="utf-8") as file:
         return file.read()
 
@@ -697,6 +711,9 @@ def generate_lightning_script(
     if lr_err:
         drona_add_message(lr_err, "error")
         return ""
+    lr_warning = _learning_rate_warning(lr)
+    if lr_warning:
+        drona_add_message(lr_warning, "warning")
 
     seed_val, seed_err = _parse_seed(seed)
     if seed_err:
@@ -1088,8 +1105,8 @@ if [ -d "$TB_LOGDIR" ] || mkdir -p "$TB_LOGDIR"; then
     (
         srun --ntasks=1 --nodes=1 --cpus-per-task=1 --overlap bash -c '
             source /etc/profile
-            if [ -f /sw/lmod/lmod/init/bash ]; then
-                source /sw/lmod/lmod/init/bash
+            if [ -n "$LMOD_PKG" ] && [ -f "$LMOD_PKG/init/bash" ]; then
+                source "$LMOD_PKG/init/bash"
             elif [ -f /usr/share/lmod/lmod/init/bash ]; then
                 source /usr/share/lmod/lmod/init/bash
             fi

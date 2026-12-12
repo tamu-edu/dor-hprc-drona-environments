@@ -5,9 +5,6 @@
   "hidden_status_check": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_selected_job_status_check"
   },
-  "hidden_workflow_status_check": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_status.json#/drona_hidden_workflow_status_check"
-  },
   "hidden_jobdir_path": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir.json#/drona_hidden_jobdir_path"
   },
@@ -17,39 +14,29 @@
   "hidden_cpu_monitor_check": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_cpu_chart.json#/drona_hidden_cpu_chart_check"
   },
-  "workflowActions": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_workflowActions"
+  "run_again": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_runAgainBar"
   },
-  "cancel_jobs": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_jobs_panel.json#/drona_slurmPanel/elements/drona_cancel_jobs",
-    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_workflow_status.DONE",
+  "slurmPanel": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_jobs_panel.json#/drona_slurmPanel"
+  },
+  "job_scope": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_scopes.json#/drona_job_scope",
+    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
+    "hideWhenSingle": "hide",
     "layout": [
       {
-        "preset": "card",
-        "title": "Cancel Job"
-      },
-      "list",
-      {
-        "maxHeight": "220px",
-        "overflowY": "auto"
+        "preset": "bar",
+        "title": "Job:"
       }
-    ]
+    ],
+    "autoSelect": "active"
   },
-  "workingDirectory": {
-    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir_view.json#/drona_workingDirectoryBar"
+  "job_pending": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_pending.json#/drona_pending_section"
   },
-  "job_container": {
-    "type": "container",
-    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs.",
-    "layout": {
-      "preset": "bar",
-      "title": "Job Scope:"
-    },
-    "elements": {
-      "drona_job_scope": {
-        "$ref": "$DRONA_RUNTIME_DIR/forms/drona_scopes.json#/drona_job_scope"
-      }
-    }
+  "job_outcome": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_outcome.json#/drona_outcome_section"
   },
   "lammps_status_strip": {
     "type": "staticText",
@@ -61,7 +48,8 @@
     "retrieverParams": {
       "JOBDIR": "$drona_job_dir",
       "JOBID": "$drona_job_scope",
-      "_STATUS": "$drona_status"
+      "_STATUS": "$drona_status",
+      "JOB_INFO": "no"
     },
     "refreshInterval": "30",
     "refreshWhile": "!drona_status.DONE",
@@ -84,7 +72,7 @@
     "allowHtml": true,
     "layout": {
       "preset": "card",
-      "title": "LAMMPS Run Report · Job $drona_job_scope"
+      "title": "LAMMPS RUN REPORT · JOB $drona_job_scope"
     }
   },
   "lammps_plots_section": {
@@ -98,6 +86,21 @@
       "dot": false
     },
     "elements": {
+      "lammps_thermo_run": {
+        "type": "dynamicSelect",
+        "name": "lammps_thermo_run",
+        "label": "Run",
+        "condition": "!drona_job_scope. && !drona_job_dir.",
+        "help": "One job can contain several runs (each run or minimize command in the input file). Latest run follows the job. If the charts look empty after switching runs, click Reset zoom.",
+        "retriever": "retrieve_lammps_runs.sh",
+        "retrieverParams": {
+          "JOBDIR": "$drona_job_dir",
+          "JOBID": "$drona_job_scope"
+        },
+        "autoSelect": "first",
+        "refreshInterval": 30,
+        "refreshWhile": "!drona_status.DONE"
+      },
       "lammps_filteropts_prefetch": {
         "type": "hidden",
         "name": "lammps_filteropts_prefetch",
@@ -108,7 +111,8 @@
         "condition": "!drona_job_scope. && !drona_job_dir.",
         "retrieverParams": {
           "JOBDIR": "$drona_job_dir",
-          "JOBID": "$drona_job_scope"
+          "JOBID": "$drona_job_scope",
+          "THERMO_RUN": "$lammps_thermo_run"
         },
         "retriever": "retrieve_lammps_filteropts.sh"
       },
@@ -118,10 +122,11 @@
         "label": "Show only",
         "isDynamic": true,
         "condition": "!drona_job_scope. && !drona_job_dir.",
-        "help": "Thermo keywords found in out.<jobid>. Leave all unchecked to plot every keyword. Plots need YAML thermo output (thermo_style yaml or thermo_modify line yaml).",
+        "help": "Thermo keywords of the selected run, from out.<jobid>. Leave all unchecked to plot every keyword. Plots need YAML thermo output (thermo_style yaml or thermo_modify line yaml).",
         "retrieverParams": {
           "JOBDIR": "$drona_job_dir",
           "JOBID": "$drona_job_scope",
+          "THERMO_RUN": "$lammps_thermo_run",
           "_PREFETCH": "$lammps_filteropts_prefetch"
         },
         "retriever": "retrieve_lammps_filteropts.sh"
@@ -135,6 +140,7 @@
         "retrieverParams": {
           "JOBDIR": "$drona_job_dir",
           "JOBID": "$drona_job_scope",
+          "THERMO_RUN": "$lammps_thermo_run",
           "FILTEROPTS": "$lammps_filteropts",
           "MAX_POINTS": 400
         },
@@ -197,12 +203,12 @@
   },
   "job_logs": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_logs.json#/drona_logCollapse/elements/drona_log_tabs",
-    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_job_scope.",
-    "layout": {
-      "preset": "card",
-      "title": "Job Logs · Job $drona_job_scope",
-      "dot": false,
-      "collapsed": true
-    }
+    "condition": "!drona_create_manage_allworkflows. && !drona_info_jobs. && !drona_job_scope."
+  },
+  "workingDirectory": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_info_jobdir_view.json#/drona_workingDirectoryBar"
+  },
+  "workflowActions": {
+    "$ref": "$DRONA_RUNTIME_DIR/forms/drona_manage_actions.json#/drona_workflowActions"
   }
 }

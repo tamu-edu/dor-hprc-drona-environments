@@ -12,22 +12,18 @@ from lammps_report import main
 # Defaults used when the Resources fields are left empty (same as the 1.x environment)
 DEFAULT_MEMORY = "40G"
 DEFAULT_WALLTIME = "02:00"
-# Accelerators per cluster: accelerators/<cluster>.json, built by an admin with
-# configuration/generate_accelerators.py (also the hardware filter options, retrieve_accelerators).
+# Accelerators of the cluster: accel_info.load_accelerators(), from Drona's site file
+# <site_dir>/<cluster>/slurm_gpu_types.json (also the hardware filter options, retrieve_accelerators).
 # "vendor": the shared GPU monitor uses NVML, so the Monitor GPU checkbox only shows for nvidia
 # (condition accel_vendor.nvidia in schemas/create.schema.json; not PVC).
 # "constraints": GPU count -> Slurm --constraint (e.g. PVC Xe Link: 2 -> xelink2).
-ACCELERATORS_DIR = Path(__file__).resolve().parent / "accelerators"
 
 
 @lru_cache(maxsize=None)
 def _accelerators():
-    """{value: entry} from accelerators/<cluster>.json; {} without a file (CPU only, see retrieve_accelerators)."""
-    try:
-        with open(ACCELERATORS_DIR / (drona_cluster_name() + ".json")) as f:
-            return {o["value"]: o for o in json.load(f) if isinstance(o, dict) and o.get("value")}
-    except (OSError, ValueError, TypeError, KeyError):
-        return {}
+    """{value: entry} from the site file (accel_info); {} without one (CPU only, see retrieve_accelerators)."""
+    from accel_info import load_accelerators
+    return {o["value"]: o for o in load_accelerators()}
 
 
 def retrieve_driver_contents(mode, cancel_jobs=""):
@@ -39,7 +35,7 @@ def retrieve_driver_contents(mode, cancel_jobs=""):
         file_path = base / "drivers/driver-manage.sh"
     else:
         file_path = base / "drivers/driver-create.sh"
-        drona_add_additional_file("jobscripts/lammps-job.slurm", "Job Script")
+        drona_add_additional_file("jobscripts/lammps-job.slurm", "Job Script", preview_order=1)
         drona_add_message("Add your required package-specific and accelerator-specific optimizations to the lammps command", "note")
 
     with open(file_path, 'r') as file:
@@ -150,12 +146,19 @@ def generate_full_report(mode, filename):
     if mode == "manage":
         return ""
     drona_add_additional_file("report.txt", preview_name="Acceleration report")
+    from accel_info import validator_dir
+    validator = validator_dir()
+    if not validator:
+        return ("No acceleration report: the LAMMPS input checker (lammps-validator) is not set up on this "
+                "cluster (validator_dir in the environment's site file, see configuration/README).")
+    if not (os.path.isfile(os.path.join(validator, "env.sh")) and os.path.isfile(os.path.join(validator, "main.py"))):
+        return ("No acceleration report: the LAMMPS input checker (lammps-validator) is not installed "
+                "on this cluster (looked in %s)." % validator)
     try:
         data = subprocess.run(
             ["/usr/bin/bash", "-c",
-             "source /sw/hprc/sw/lammps-validator/env.sh && "
-             '/sw/hprc/sw/lammps-validator/main.py --format None --verbose Info --file "$1"',
-             "bash", filename],
+             'source "$2/env.sh" && "$2/main.py" --format None --verbose Info --file "$1"',
+             "bash", filename, validator],
             capture_output=True, text=True)
     except Exception as e:
         return f"Error, unable to generate report because:\n{e}"

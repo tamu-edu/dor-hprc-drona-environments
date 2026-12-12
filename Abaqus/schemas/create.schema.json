@@ -1,12 +1,13 @@
 {
   "workflowCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "WORKFLOW OPTIONS",
+    "title": "WORKFLOW",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "WORKFLOW OPTIONS",
-      "dot": false
+      "title": "WORKFLOW",
+      "dot": false,
+      "summary": "$version · $inputfile"
     },
     "elements": {
       "runDestinationFinal": {
@@ -16,8 +17,8 @@
         "type": "dynamicSelect",
         "label": "Abaqus version",
         "name": "version",
-        "help": "Select the Abaqus version to use; the newest is selected by default. Abaqus is restricted software: you need to be on the access list (contact the HPRC helpdesk).",
-        "retriever": "retrieve_module_versions",
+        "help": "Select the Abaqus version to use; the newest is selected by default. Abaqus is licensed software: you may need to be on an access list (ask your cluster's support staff).",
+        "retriever": "drona_module_versions.sh",
         "autoSelect": "first"
       },
       "ContainerScripts": {
@@ -58,12 +59,13 @@
   },
   "resourcesCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "ABAQUS RESOURCES",
+    "title": "RESOURCES",
     "default_state": "expanded",
     "layout": {
       "preset": "card",
-      "title": "ABAQUS RESOURCES",
-      "dot": false
+      "title": "RESOURCES",
+      "dot": false,
+      "summary": "cores $cores · memory $drona_memory · run time $drona_walltime · account $drona_account · extra $drona_extra_slurm"
     },
     "elements": {
       "ContainerAdditional": {
@@ -78,13 +80,11 @@
           },
           "memory": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_memory",
-            "label": "Memory",
-            "help": "OPTIONAL: The total amount of memory you estimate the job needs. Abaqus is told to use 90% of it (memory=), so it stays inside the request. Too little memory makes Abaqus/Standard write to disk (slow) or stop; the .dat file of a datacheck run shows the memory the model needs. If you leave it empty, a default is used."
+            "label": "Memory (total)",
+            "help": "The total amount of memory you estimate the job needs. Abaqus is told to use 90% of it (memory=), so it stays inside the request. Too little memory makes Abaqus/Standard write to disk (slow) or stop; the .dat file of a datacheck run shows the memory the model needs. If you leave it empty, a default is used."
           },
           "Walltime": {
-            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime",
-            "label": "Expected time needed to run",
-            "help": "OPTIONAL: The time you estimate the job will need. It's best to be conservative: if your job exceeds the requested time, it will be killed immediately and you might lose intermediate results. If you leave it empty, a default of 2 hours is used."
+            "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerAdditional/elements/drona_Walltime"
           }
         }
       },
@@ -103,12 +103,13 @@
   },
   "analysisCollapse": {
     "type": "collapsibleRowContainer",
-    "title": "ADVANCED (optional)",
+    "title": "ADVANCED",
     "default_state": "collapsed",
     "layout": {
       "preset": "card",
-      "title": "ADVANCED (optional)",
-      "dot": false
+      "title": "ADVANCED",
+      "dot": false,
+      "summary": "run $runtype · parallel $parallel · precision $precision"
     },
     "elements": {
       "ContainerRun": {
@@ -118,7 +119,7 @@
             "type": "select",
             "label": "Run",
             "name": "runtype",
-            "help": "ANALYSIS: the normal run. DATA CHECK: checks the model and reports the memory it needs, without solving; handy before a big job. SYNTAX CHECK: checks the input file only.",
+            "help": "Analysis is the normal run; the checks below test the model without solving it.",
             "options": [
               {
                 "value": "analysis",
@@ -138,7 +139,7 @@
             "type": "select",
             "label": "Parallel mode",
             "name": "parallel",
-            "help": "AUTOMATIC (recommended): threads on one node, MPI when the cores need more than one node. THREADS: always one node (shared memory). MPI: separate processes, also on one node; some Abaqus/Explicit models run faster with MPI.",
+            "help": "How Abaqus uses several cores. Automatic is right for most models.",
             "options": [
               {
                 "value": "auto",
@@ -158,7 +159,7 @@
             "type": "select",
             "label": "Precision (Explicit only)",
             "name": "precision",
-            "help": "Abaqus/Explicit runs in single precision by default. Choose double for long runs with many increments. Abaqus/Standard always uses double precision, so leave this for Standard models.",
+            "help": "Abaqus/Explicit only (Standard always uses double precision). Double helps long runs with many increments.",
             "options": [
               {
                 "value": "default",
@@ -180,12 +181,58 @@
           }
         }
       },
+      "ContainerRunNotes": {
+        "type": "rowContainer",
+        "elements": {
+          "advNote_datacheck": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "advNote_datacheck",
+            "label": "",
+            "condition": "runtype.datacheck",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">DATA CHECK</span> <span style=\"color:#64748b\">Checks the model and reports the memory it needs, without solving. Handy before a big job: see the .dat file.</span></div>"
+          },
+          "advNote_syntaxcheck": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "advNote_syntaxcheck",
+            "label": "",
+            "condition": "runtype.syntaxcheck",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">SYNTAX CHECK</span> <span style=\"color:#64748b\">Checks the input file only; nothing is solved.</span></div>"
+          },
+          "advNote_threads": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "advNote_threads",
+            "label": "",
+            "condition": "parallel.threads",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">THREADS</span> <span style=\"color:#64748b\">Always one node, shared memory: cores are capped at one node.</span></div>"
+          },
+          "advNote_mpi": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "advNote_mpi",
+            "label": "",
+            "condition": "parallel.mpi",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">MPI</span> <span style=\"color:#64748b\">Separate processes, also on one node; some Abaqus/Explicit models run faster this way.</span></div>"
+          },
+          "advNote_double": {
+            "type": "staticText",
+            "allowHtml": true,
+            "name": "advNote_double",
+            "label": "",
+            "condition": "!precision.default && !precision.",
+            "value": "<div style=\"background:#f6f7f9;border-left:3px solid #500000;border-radius:4px;padding:4px 10px;font-size:0.875em;line-height:1.4;color:#334155\"><span style=\"font-size:0.8em;font-weight:700;letter-spacing:0.04em;color:#500000\">DOUBLE PRECISION</span> <span style=\"color:#64748b\">Explicit only: more accurate for long runs, but slower and larger files.</span></div>"
+          }
+        }
+      },
       "ContainerGPU": {
         "type": "rowContainer",
         "elements": {
           "gpuDropdown": {
             "$ref": "$DRONA_RUNTIME_DIR/forms/drona_slurm_resources.json#/drona_slurmCollapse/elements/drona_ContainerGPU/elements/drona_gpuDropdown",
-            "label": "Use GPU",
+            "label": "GPU",
+            "retrieverParams": { "ANY_LABEL": "Any NVIDIA GPU", "VENDORS": "nvidia" },
             "help": "Rarely needed. NVIDIA GPUs speed up only the direct solver of Abaqus/Standard, for large implicit models (about a million degrees of freedom or more). Abaqus/Explicit doesn't use GPUs. Leave at no GPU unless you have measured a speed-up."
           },
           "numgpus": {
@@ -228,7 +275,7 @@
             "label": "Other abaqus options",
             "name": "abqoptions",
             "placeholder": "e.g. parallel=domain",
-            "help": "OPTIONAL: Other options for the abaqus command, as option=value separated by spaces. job, input, cpus, mp_mode, gpus, memory, scratch, user, double, oldjob, globalmodel and datacheck are set from the form."
+            "help": "Other options for the abaqus command, as option=value separated by spaces. job, input, cpus, mp_mode, gpus, memory, scratch, user, double, oldjob, globalmodel and datacheck are set from the form."
           }
         }
       }

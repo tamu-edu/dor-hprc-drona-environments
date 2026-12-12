@@ -1,0 +1,168 @@
+#!/bin/bash
+
+#SBATCH --job-name=af3-[AF3NAME]-fast
+#SBATCH --time=[TIME]
+#SBATCH --nodes=[NODES]
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=[CPUS]
+#SBATCH --mem=[MEM]
+[PARTITION]
+#SBATCH --output=out.%j
+#SBATCH --error=error.%j
+#DRONA label: MSA search + prediction (GPU, AlphaFast)
+[EXTRA]
+[email]
+
+# AlphaFold 3 with AlphaFast: the MSA search runs on the GPU (MMseqs2-GPU) instead of the CPU
+# (Jackhmmer), so the whole run is this one GPU job. AlphaFast is licensed for non-commercial use
+# (CC-BY-NC-SA 4.0); outputs are subject to the AlphaFold 3 Output Terms.
+
+module purge
+
+########## SHARED RESOURCES (this cluster) ##########
+AFAST_IMAGE=[AFAST_SIF]
+AFAST_DATABASES_DIR=[AFAST_DB]
+AFAST_MMSEQS_DIR=[AFAST_MMSEQS_DB]
+AF3_MODEL_PARAMETERS_DIR=[ALPHAFOLD3MODEL]
+
+########## INPUTS ##########
+AF3_INPUT_DIR=[JSONDIR]
+AF3_INPUT_FILE=[JSONFILE]
+
+######## PARAMETERS ########
+num_recycles=[RECYCLES]
+max_template_date="[maxtemplate]"
+# 1 = search and prediction in one run_alphafold.py call; 0 = two calls (run_data_pipeline.py, then
+# run_alphafold.py --norun_data_pipeline), as upstream's run_alphafast.sh does for batches.
+AFAST_SINGLE_CALL=1
+# 1 = re-run the prediction only, on the finished search of this run (set by Manage > RE-RUN PREDICTION;
+# the results go to a new <name>_rerun_<job id> directory next to the current ones).
+AFAST_RERUN=0
+
+########## OUTPUTS #########
+if [ "$AFAST_RERUN" = 1 ]; then
+    AF3_OUTPUT_DIR=$(cat "$SLURM_SUBMIT_DIR/af3_output_dir.txt" 2>/dev/null)
+    # The search output of the first run (<name>/<name>_data.json); re-run directories list their seeds
+    data_json=$(cd "$AF3_OUTPUT_DIR" 2>/dev/null && ls -d */*_data.json 2>/dev/null | grep -v '_rerun_[0-9]*/' | head -1)
+    if [ -z "$data_json" ]; then
+        echo "ERROR: re-run needs the finished search (<name>/<name>_data.json in the directory named in af3_output_dir.txt)"
+        exit 1
+    fi
+else
+    protein_name=$(grep name $AF3_INPUT_DIR/$AF3_INPUT_FILE  | cut -f 4 -d '"' | sed 's/ /_/g')
+    AF3_OUTPUT_DIR=[AF3OUTPUTDIR]/output_${protein_name}_$SLURM_JOB_ID
+    mkdir -p $AF3_OUTPUT_DIR
+    # Same file as the standard pipeline, so Manage (results, re-run, bundle) finds the output
+    echo "$AF3_OUTPUT_DIR" > "$SLURM_SUBMIT_DIR/af3_output_dir.txt"
+fi
+
+# MMseqs2 temp files on node-local storage (much faster than the shared file system)
+AFAST_TMP=${TMPDIR:-/tmp}/alphafast_$SLURM_JOB_ID
+mkdir -p $AFAST_TMP
+trap 'rm -rf $AFAST_TMP' EXIT
+
+################################### COMMANDS ###################################
+[CPU_MONITOR_START]
+[GPU_MONITOR_START]
+
+# Attention settings for the GPU this job got (as in alphafold3-gpu.job): CUDA capability 7.x needs XLA
+# attention plus an XLA workaround flag; Ampere and newer use Triton flash attention.
+gpu_cc=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader -i 0 2>/dev/null | tr -d ' ')
+if [ -n "$gpu_cc" ] && [ "${gpu_cc%%.*}" -lt 8 ] 2>/dev/null; then
+    AF3_ATTENTION=xla
+    AF3_XLA_FLAGS=--xla_disable_hlo_passes=custom-kernel-fusion-rewriter
+else
+    AF3_ATTENTION=triton
+    AF3_XLA_FLAGS=--xla_gpu_enable_triton_gemm=false
+fi
+echo "GPU: $(nvidia-smi --query-gpu=name --format=csv,noheader -i 0 2>/dev/null) (compute capability ${gpu_cc:-unknown}) -> $AF3_ATTENTION attention"
+echo "AlphaFast image: $AFAST_IMAGE"
+echo "AlphaFast databases: $AFAST_DATABASES_DIR"
+
+# LD_LIBRARY_PATH: the image's own default (see alphafold3-gpu.job). TMPDIR: node-local, because
+# run_alphafold.py has no --temp_dir flag.
+AFAST_EXEC=(singularity exec --nv
+  --env LD_LIBRARY_PATH=/.singularity.d/libs:/usr/local/cuda-12/targets/x86_64-linux/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64
+  --env XLA_PYTHON_CLIENT_PREALLOCATE=false
+  --env TF_FORCE_UNIFIED_MEMORY=true
+  --env XLA_CLIENT_MEM_FRACTION=3.2
+  --env XLA_FLAGS=$AF3_XLA_FLAGS
+  --env TMPDIR=$AFAST_TMP
+  --bind $AFAST_TMP
+  --bind $AFAST_DATABASES_DIR:/data/public_databases
+  --bind $AFAST_MMSEQS_DIR:/data/mmseqs_databases
+  --bind $AF3_MODEL_PARAMETERS_DIR:/data/models
+  --bind $AF3_INPUT_DIR:/data/af_input
+  --bind $AF3_OUTPUT_DIR:/data/af_output
+  $AFAST_IMAGE)
+
+# Search flags. RNA chains are searched on the CPU with nhmmer from the image (no MMseqs2 RNA databases here).
+SEARCH_FLAGS=(--db_dir=/data/public_databases
+  --mmseqs_db_dir=/data/mmseqs_databases
+  --use_mmseqs_gpu
+  --mmseqs_n_threads=$SLURM_CPUS_PER_TASK
+  --nhmmer_binary_path=/hmmer/bin/nhmmer
+  --hmmalign_binary_path=/hmmer/bin/hmmalign
+  --hmmbuild_binary_path=/hmmer/bin/hmmbuild
+  --max_template_date="$max_template_date")
+PREDICT_FLAGS=(--model_dir=/data/models
+  --num_recycles=$num_recycles[SEEDS]
+  --flash_attention_implementation=$AF3_ATTENTION)
+
+if [ "$AFAST_RERUN" = 1 ]; then
+    # Prediction only, on the search output of the first run. With --json_path and no search, AlphaFast
+    # writes into --output_dir itself and overwrites, so the re-run gets its own directory.
+    rerun_dir=$(dirname "$data_json")_rerun_$SLURM_JOB_ID
+    mkdir -p "$AF3_OUTPUT_DIR/$rerun_dir"
+    rerun_json=/data/af_output/$data_json
+    af_status=0
+    if [[ " ${PREDICT_FLAGS[*]} " == *" --num_seeds="* ]]; then
+        # --num_seeds needs an input with one seed, but the run's data.json lists the seeds it was expanded
+        # to: predict on a copy (node-local) that keeps the first seed
+        "${AFAST_EXEC[@]}" python -c 'import json, sys
+d = json.load(open(sys.argv[1])); d["modelSeeds"] = (d.get("modelSeeds") or [1])[:1]
+json.dump(d, open(sys.argv[2], "w"))' "/data/af_output/$data_json" "$AFAST_TMP/rerun_input.json"
+        af_status=$?
+        rerun_json=$AFAST_TMP/rerun_input.json
+    fi
+    if [ $af_status -eq 0 ]; then
+        echo "Re-run: predicting on $data_json -> $rerun_dir"
+        "${AFAST_EXEC[@]}" python /app/alphafold/run_alphafold.py \
+          --json_path=$rerun_json \
+          --output_dir=/data/af_output/$rerun_dir \
+          --norun_data_pipeline \
+          "${PREDICT_FLAGS[@]}"
+        af_status=$?
+    fi
+elif [ "$AFAST_SINGLE_CALL" = 1 ]; then
+    "${AFAST_EXEC[@]}" python /app/alphafold/run_alphafold.py \
+      --json_path=/data/af_input/$AF3_INPUT_FILE \
+      --output_dir=/data/af_output \
+      "${SEARCH_FLAGS[@]}" "${PREDICT_FLAGS[@]}"
+    af_status=$?
+else
+    "${AFAST_EXEC[@]}" python /app/alphafold/run_data_pipeline.py \
+      --json_path=/data/af_input/$AF3_INPUT_FILE \
+      --output_dir=/data/af_output \
+      --temp_dir=$AFAST_TMP \
+      "${SEARCH_FLAGS[@]}"
+    af_status=$?
+    if [ $af_status -eq 0 ]; then
+        data_json=$(cd $AF3_OUTPUT_DIR && ls */*_data.json | head -1)
+        # With --json_path and no search, AlphaFast writes into --output_dir itself: give it <name>/
+        "${AFAST_EXEC[@]}" python /app/alphafold/run_alphafold.py \
+          --json_path=/data/af_output/$data_json \
+          --output_dir=/data/af_output/$(dirname "$data_json") \
+          --norun_data_pipeline \
+          --force_output_dir \
+          "${PREDICT_FLAGS[@]}"
+        af_status=$?
+    fi
+fi
+
+[GPU_MONITOR_STOP]
+[CPU_MONITOR_STOP]
+
+[AUTOBUNDLE]
+
+exit $af_status

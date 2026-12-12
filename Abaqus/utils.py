@@ -7,10 +7,10 @@ import subprocess
 from pathlib import Path
 
 from drona_utils import drona_add_additional_file, drona_add_error, drona_add_mapping, drona_add_note, drona_add_warning
-from drona_runtime_utils import cluster_max_cores, retrieve_slurm_params
+from drona_runtime_utils import cluster_max_cores, drona_cluster_name, retrieve_slurm_params
 
 # A version is the full "module load" argument, e.g. "ABAQUS/2025", from module_versions/<cluster>.json
-# (built by an admin with configuration/generate_module_versions.py ABAQUS)
+# (built by an admin with runtime_support/configuration/generate_module_versions.py ABAQUS)
 MODULE_VERSIONS_DIR = Path(__file__).resolve().parent / "module_versions"
 MODULE_LIST = re.compile(r"^[A-Za-z0-9_.+-]+(/[A-Za-z0-9_.+-]+)*( +[A-Za-z0-9_.+-]+(/[A-Za-z0-9_.+-]+)*)*$")
 
@@ -35,7 +35,8 @@ def _int(value, default):
 
 
 def _cluster():
-    return subprocess.run(["/sw/local/bin/clustername"], capture_output=True, text=True, check=False).stdout.strip()
+    # Drona's cluster name (config.yml cluster_name), lowercased
+    return drona_cluster_name()
 
 
 def retrieve_driver_contents(mode, cancel_jobs=""):
@@ -46,7 +47,7 @@ def retrieve_driver_contents(mode, cancel_jobs=""):
         file_path = base / "drivers/driver-manage.sh"
     else:
         file_path = base / "drivers/driver-create.sh"
-        drona_add_additional_file("jobscripts/abaqus-job.slurm", "Job Script")
+        drona_add_additional_file("jobscripts/abaqus-job.slurm", "Job Script", preview_order=1)
     with open(file_path) as f:
         return f.read()
 
@@ -74,13 +75,14 @@ def retrieve_abaqus_module(version=""):
     """Module for "module load": the selected dropdown value, or the newest version of this cluster."""
     if not _has_access():
         drona_add_warning("Abaqus is restricted software: you are not in the access list, so the job will fail "
-                          "at \"module load\". Contact the HPRC helpdesk to request access.")
+                          "at \"module load\". Ask your cluster's support staff for access.")
     version = " ".join(_clean(version).split())
     if not version:
         versions = _cluster_versions()
         if not versions:
-            drona_add_error("No Abaqus versions are configured for this cluster. Ask HPRC to run "
-                            "configuration/generate_module_versions.py ABAQUS for the Abaqus environment.")
+            drona_add_error("No Abaqus versions are configured for this cluster. Ask your cluster's support staff to run "
+                            "runtime_support/configuration/generate_module_versions.py ABAQUS "
+                            "with -o set to the Abaqus environment's module_versions directory.")
             return ""
         version = versions[0]
     if not MODULE_LIST.match(version):
@@ -239,7 +241,7 @@ def retrieve_abaqus_slurm_params(parallel, cores, nodes, inputfile, memory, gpu,
     elif parallel == "threads":
         n = max(_int(cores, 1), 1)
         if maxcores and n > maxcores:
-            drona_add_warning(f"#cores reduced from {n} to {maxcores}: threads mode runs on a single node "
+            drona_add_warning(f"CPU cores reduced from {n} to {maxcores}: threads mode runs on a single node "
                               f"({maxcores} cores). Use MPI for more cores.")
             n = maxcores
         nodes_s, tasks, cpus = "1", "1", str(n)
@@ -247,12 +249,12 @@ def retrieve_abaqus_slurm_params(parallel, cores, nodes, inputfile, memory, gpu,
         n = max(_int(cores, 2), 1)
         nn = max(_int(nodes, 1), 1)
         if nn > n:
-            drona_add_warning(f"#nodes reduced from {nn} to {n}: there are only {n} cores.")
+            drona_add_warning(f"Nodes reduced from {nn} to {n}: there are only {n} cores.")
             nn = n
         if maxcores and n > nn * maxcores:
             need = -(-n // maxcores)
             if _clean(nodes):
-                drona_add_warning(f"#nodes raised from {nn} to {need}: {n} cores need {need} nodes of {maxcores} cores.")
+                drona_add_warning(f"Nodes raised from {nn} to {need}: {n} cores need {need} nodes of {maxcores} cores.")
             else:
                 drona_add_note(f"{n} cores need {need} nodes of {maxcores} cores: Abaqus runs with MPI over {need} nodes.")
             nn = need
@@ -265,7 +267,7 @@ def retrieve_abaqus_slurm_params(parallel, cores, nodes, inputfile, memory, gpu,
 
     if ngpu and analysis == "explicit":
         drona_add_warning("This is an Abaqus/Explicit analysis (*DYNAMIC, EXPLICIT): GPUs are only used by "
-                          "Abaqus/Standard, so the GPU would stay idle. Set Advanced > Use GPU to no GPU.")
+                          "Abaqus/Standard, so the GPU would stay idle. Set ADVANCED > GPU to no GPU.")
     if analysis:
         drona_add_note(f"Abaqus/{analysis.capitalize()} analysis on {n} core{'s' if n != 1 else ''}"
                        f"{f' and {ngpu} GPU' + ('s' if ngpu != 1 else '') if ngpu else ''}: "
@@ -403,7 +405,7 @@ def retrieve_abaqus_extras(version="", inputfile="", usersub="", precision="", r
             links.append(f"# Files of the previous job (oldjob={name})\n" + lines)
     elif info.get("restart") or info.get("import"):
         drona_add_warning("The input file has *RESTART, READ or *IMPORT: select the previous job "
-                          "(any of its files, e.g. the .odb or .res) under Advanced > Restart / import from job.")
+                          "(any of its files, e.g. the .odb or .res) under ADVANCED > Restart / import from job.")
 
     # submodeling
     if globalmodel:
@@ -414,7 +416,7 @@ def retrieve_abaqus_extras(version="", inputfile="", usersub="", precision="", r
             options.append("globalmodel=" + name)
             links.append(f"# Results of the global model (globalmodel={name})\n" + lines)
     elif info.get("submodel"):
-        drona_add_warning("The input file has *SUBMODEL: select the global model's results (.odb) under Advanced > Global model.")
+        drona_add_warning("The input file has *SUBMODEL: select the global model's results (.odb) under ADVANCED > Global model.")
 
     # run type
     if runtype in ("datacheck", "syntaxcheck"):

@@ -1,0 +1,24 @@
+MATLAB version list (admin task)
+================================
+
+The version dropdown lists ../module_versions/<cluster>.json, one file per cluster.
+Each option's value is the "module load" argument (e.g. "Matlab/R2024b"); the newest
+is the default. The form only reads the file; it never runs "module spider".
+
+Build or refresh it on each cluster where the environment is offered, and again after
+a MATLAB version is installed or removed there (run from this directory; <drona> is the
+Drona installation):
+
+  <drona>/runtime_support/configuration/generate_module_versions.py Matlab -o ../module_versions
+
+The script is shared by all environments, see runtime_support/configuration/README.md.
+Use the module name of your site (here "Matlab"). Without a file for a cluster the
+dropdown says "Not configured on this cluster" and Generate reports an error.
+
+Restricting MATLAB to a group (optional)
+========================================
+
+If MATLAB is restricted software at your site, set ACCESS_GROUP in ../utils.py to the
+Unix group whose members may use it (e.g. ACCESS_GROUP = "matlab"). Users outside that
+group get a warning at Generate (they can still submit). Empty (the default) means no
+check; a group that doesn't exist on a cluster also means no check there.

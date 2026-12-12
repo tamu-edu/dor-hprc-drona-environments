@@ -1,0 +1,6 @@
+name: "PyTorch"
+description: "Runs your own PyTorch training script (project folder + entry point) with torchrun on NVIDIA GPUs, Intel GPUs (PVC) or CPU, one or more nodes. Checks the code at Generate and adapts CUDA-specific calls for Intel GPUs and CPU in the run's copy (changes shown in the preview). Shared Manage page: workflow actions, job/node picker, Job Resources card (efficiency, CPU/GPU monitoring charts, processes) and logs."
+category: "ML"
+version: "0.1.0"
+author: "Marinus Pennings"
+requires_drona: ">=2.3"

@@ -1,0 +1,49 @@
+AlphaFast site file (admin task)
+================================
+
+The form's "MSA search: Fast (GPU)" option runs AlphaFast (AlphaFold 3 with the MSA search on the
+GPU, MMseqs2-GPU). It needs ../alphafast/<cluster>.json, one file per cluster, with the pinned
+AlphaFast image and databases. Without a file, choosing Fast gives a preview error ("not set up on
+this cluster"); Standard is unaffected.
+
+Write it on each cluster where AlphaFast is installed (the two directories of the installation):
+
+  ./generate_alphafast_site.py --cluster aces \
+      --sif-dir /path/to/containers/alphafast --db-dir /path/to/alphafast
+  ./generate_alphafast_site.py --cluster aces -n      # dry run: print, write nothing
+
+--cluster must match cluster_name in Drona's config.yml (or set DRONA_CLUSTER).
+--sif-dir: an "alphafast.sif" symlink is followed to the dated image it points to; without one the
+newest alphafast*.sif is taken. --db-dir: a "db" symlink is followed; without one the newest
+directory with an mmseqs/ subdirectory. Exact paths instead: --sif FILE, --db DIR.
+
+The file pins the real (dated) paths, so updating the symlinks does not change running or
+re-generated workflows until the file is rewritten. After a new image or database version is
+installed, re-run without --sif-dir/--db-dir: the directories are read from the existing file,
+and the script prints old -> new.
+
+Example (ACES, 2026-12-04):
+
+  {
+    "sif": "/sw/hprc/sw/bio/containers/alphafast/alphafast_2026.05.04.sif",
+    "db": "/scratch/data/bio/alphafast/2026.03.23",
+    "mmseqs_db": "/scratch/data/bio/alphafast/2026.03.23/mmseqs",
+    "sif_dir": "/sw/hprc/sw/bio/containers/alphafast",
+    "db_dir": "/scratch/data/bio/alphafast",
+    "generated": "2026-12-04"
+  }
+
+Memory of the Fast GPU job: 128G by default. A cluster that needs more gets "mem" in its file:
+
+  ./generate_alphafast_site.py --cluster faster --mem 240G      # kept on later runs
+  ./generate_alphafast_site.py --cluster faster --mem default   # remove it again
+
+FASTER (2026-12-05): peak RSS ~113 GiB on an A40; at 128G one MMseqs2 step (mgnify result2msa) ran
+19x slower (58 min job), at 240G the job took 12 min. ACES runs peak at 51-84 GB, 128G is enough.
+
+The files are site data and not in git (AlphaFold/.gitignore). After installing or updating the
+environment on a cluster:
+  1. ./generate_alphafast_site.py --cluster <name> --sif-dir ... --db-dir ... -n   # check
+  2. the same without -n                                                         # write
+  3. AlphaFold page: AlphaFold 3, MSA search Fast (GPU), Generate: no "not set up" error;
+     the preview's .drona/af_pipeline shows the pinned image and database.

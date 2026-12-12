@@ -6,6 +6,9 @@ PYTHONPATH="$(dirname "$(readlink -f "$0")")${PYTHONPATH:+:$PYTHONPATH}" python3
 import os, re, ast, glob, json, subprocess
 from af_results import af2_result_dirs
 from datetime import datetime
+import sys
+sys.path.insert(0, os.path.join(os.environ.get('DRONA_RUNTIME_DIR', ''), 'db_access'))
+from drona_workflow import workflow_job_ids  # Drona >= 2.3
 
 LOCATION = os.environ.get('LOCATION', '').strip()
 
@@ -14,11 +17,9 @@ def read_jobids():
     """Slurm job IDs of the run, in submit order: from the workflow's database record
     (written by the shared sbatch driver), else from slurm_jobids.txt (older runs)."""
     wf_id = os.environ.get('DRONA_ID', '').strip()
-    db = os.path.join(os.environ.get('DRONA_RUNTIME_DIR', ''), 'db_access', 'drona_db_retriever.py')
-    if wf_id and not wf_id.startswith('$') and os.path.isfile(db):
+    if wf_id and not wf_id.startswith('$'):
         try:
-            r = subprocess.run(['python3', db, '-i', wf_id], capture_output=True, text=True, timeout=10)
-            ids = [str(j['id']) for j in json.loads(r.stdout)['runtime_meta']['jobinfo']]
+            ids = workflow_job_ids(wf_id)
             if ids:
                 return ids
         except Exception:
@@ -218,7 +219,7 @@ def running_row(label):
     )
 
 # ── Output ────────────────────────────────────────────────────────────────────
-out = ['<div style="font-family:system-ui,sans-serif">']
+out = ['<div style="font-family:var(--drona-font-sans, system-ui, sans-serif)">']
 
 section_hdr = lambda title: (
     f'<div style="font-size:0.83em;font-weight:600;color:#495057;margin-bottom:8px;'

@@ -1,39 +1,55 @@
-"""The cluster's accelerator list, accelerators/<cluster>.json (see configuration/README), and the
-shared look of the LAMMPS create-page cards. Used by gputable.py and lammps_report.py.
-Standalone: must not import Drona modules, because retrievers run it as a plain script."""
+"""The cluster's accelerator list and the shared look of the LAMMPS create-page cards. Used by
+gputable.py, strategy_table.py, lammps_report.py and utils.py.
+
+The GPU types come from Drona's site file, <site_dir>/<cluster>/slurm_gpu_types.json (written when
+Drona is set up; see "Site files" in Drona's installation docs), with CPU added. Standalone: must not import Drona modules, because
+retrievers run it as a plain script."""
 import html
 import json
 import os
-import subprocess
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+# GPU vendors LAMMPS has builds for (KOKKOS/GPU packages); other types (e.g. NEC VE) are left out
+VENDORS = ("nvidia", "intel", "amd")
+CPU = {"value": "cpu", "label": "CPU", "vendor": "cpu"}
 
 
 def cluster_name():
-    name = os.environ.get("DRONA_CLUSTER", "")
-    if not name:
+    """Cluster name from Drona (cluster_name in config.yml, DRONA_CLUSTER), lowercased."""
+    return os.environ.get("DRONA_CLUSTER", "").strip().lower()
+
+
+def site_file():
+    """Path of the site file, or "" when DRONA_SITE_DIR (site_dir in config.yml) or the cluster is not set."""
+    site, cluster = os.environ.get("DRONA_SITE_DIR", "").strip(), cluster_name()
+    return os.path.join(os.path.expanduser(site), cluster, "slurm_gpu_types.json") if site and cluster else ""
+
+
+def validator_dir():
+    """Directory of lammps-validator, the input checker behind the strategy list and the acceleration
+    report: LAMMPS_VALIDATOR_DIR, else "validator_dir" in this environment's site file
+    site/<cluster>.json (see configuration/README); "" when neither is set (no strategies, no report)."""
+    path = os.environ.get("LAMMPS_VALIDATOR_DIR", "").strip()
+    if not path and cluster_name():
         try:
-            out = subprocess.run(["scontrol", "show", "config"], stdout=subprocess.PIPE,
-                                 stderr=subprocess.DEVNULL, universal_newlines=True, timeout=10).stdout
-            for line in out.splitlines():
-                if line.startswith("ClusterName"):
-                    name = line.split("=", 1)[1].strip()
-                    break
-        except (OSError, subprocess.SubprocessError):
-            pass
-    return name.lower()
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "site", cluster_name() + ".json")) as f:
+                path = str(json.load(f).get("validator_dir", "")).strip()
+        except (OSError, ValueError, AttributeError):
+            path = ""
+    return os.path.expandvars(os.path.expanduser(path)) if path else ""
 
 
 def load_accelerators():
-    """List of {"value", "label", "vendor", ...} in the file's order, or [] without a file."""
-    cluster = cluster_name()
-    if not cluster:
-        return []
+    """List of {"value", "label", "vendor", "constraints", "counts", ...}: the GPU types in the site
+    file's order, then CPU; [] without a site file (the page is then CPU-only and warns)."""
+    path = site_file()
     try:
-        with open(os.path.join(HERE, "accelerators", cluster + ".json")) as f:
-            return [o for o in json.load(f) if isinstance(o, dict) and o.get("value")]
+        with open(path) as f:
+            data = json.load(f)
     except (OSError, ValueError, TypeError):
         return []
+    gpus = [o for o in data if isinstance(o, dict) and o.get("value")
+            and str(o.get("vendor", "")).lower() in VENDORS] if isinstance(data, list) else []
+    return gpus + [dict(CPU)]
 
 
 def parse_list(raw):
@@ -94,8 +110,8 @@ CSS = """
 
 NO_FILE_WARNING = (
     "<div class='warn'><b>GPU options are not set up for this cluster yet</b>, so only CPU strategies "
-    "are offered. Administrators: run <code>LAMMPS/configuration/generate_accelerators.py</code> "
-    "(see <code>configuration/README</code>).</div>"
+    "are offered. Administrators: see \"Site files\" in Drona's installation docs (the GPU types "
+    "are written when Drona is set up).</div>"
 )
 
 
