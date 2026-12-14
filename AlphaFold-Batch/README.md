@@ -6,10 +6,10 @@ AlphaFold 2, use the AlphaFold environment.
 
 ## Create
 
-- **List of proteins (FASTA)**: one record per prediction, named after the first word of its '>' line. Chains of a
-  complex are separated by ":".
-- **Screen against a target**: the target's chains are added to every prediction (chain A, ...), and the results are
-  ranked by the ipTM between the target and the protein.
+- **FASTA file**: one or more proteins, one record per prediction (a single record is fine), named
+  after the first word of its '>' line. Chains of a complex are separated by ":".
+- **Screen against a target** (with a FASTA file): the target's chains are added to every prediction (chain A,
+  ...), and the results are ranked by the ipTM between the target and the protein.
 - **Folder of AlphaFold 3 JSON files**: also ligands, DNA, RNA, modifications. RNA is searched on the CPU and is slow.
 
 make_inputs.py checks everything before the job is queued and writes inputs/<name>.json, with the seeds in the file.
@@ -32,13 +32,17 @@ stops, the prediction it was working on is marked failed and the others go on. T
 prediction is done. When a search fails for another reason, all inputs of that part are marked failed.
 
 ## Manage
+
 While a new batch waits in the queue, one line replaces the cards (afb_left = "wait"); a continued batch keeps showing
 its results.
 
-
-PROGRESS (counts, time left, what failed and why), RANKING (click a row for the structure viewer), DOWNLOAD RESULTS, the
+PROGRESS (counts, time left, what failed and why), RESULTS SUMMARY (how many predictions are high, grey zone or low, and
+the scores of the one chosen in the ranking), RANKING (click a row for the structure viewer), DOWNLOAD RESULTS, the
 shared job cards, and CONTINUE THE BATCH when something is not finished: the same job again, if wanted with another GPU
 type or run time. Finished predictions and searches are kept.
+
+FREE UP SPACE, when the job has ended: clean_batch.py removes output/<name>/<name>_data.json (alignments and templates) of
+finished predictions. Failed and unfinished ones keep theirs, so Continue still works; structures, scores and downloads stay.
 
 ## Set up on a cluster
 

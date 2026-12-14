@@ -120,6 +120,28 @@
       }
     }
   },
+  "summary": {
+    "type": "staticText",
+    "name": "afb_summary",
+    "useLabel": false,
+    "isDynamic": true,
+    "allowHtml": true,
+    "showRefreshButton": true,
+    "condition": "!drona_create_manage_allworkflows. && !drona_job_dir. && !afb_left. && !afb_left.wait",
+    "retriever": "retrievers/batch_summary.sh",
+    "retrieverParams": {
+      "LOCATION": "$drona_job_dir",
+      "STATUS": "$drona_workflow_status",
+      "PREDICTION": "$afb_prediction"
+    },
+    "layout": {
+      "preset": "card",
+      "title": "RESULTS SUMMARY",
+      "dot": false
+    },
+    "refreshInterval": "30",
+    "refreshWhile": "!drona_workflow_status.DONE"
+  },
   "ranking": {
     "type": "dynamicTable",
     "name": "afb_prediction",
@@ -186,6 +208,57 @@
     },
     "refreshInterval": "120",
     "refreshWhile": "!drona_workflow_status.DONE"
+  },
+  "cleanupCard": {
+    "type": "collapsibleRowContainer",
+    "title": "FREE UP SPACE",
+    "default_state": "collapsed",
+    "condition": "!drona_create_manage_allworkflows. && !drona_job_dir. && !afb_left. && !afb_left.wait && drona_workflow_status.DONE",
+    "layout": {
+      "preset": "card",
+      "title": "FREE UP SPACE",
+      "dot": false,
+      "compact": true,
+      "summary": "remove the search results of finished predictions",
+      "tone": "danger"
+    },
+    "elements": {
+      "infoRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "info": {
+            "type": "staticText",
+            "name": "afb_cleanup_info",
+            "useLabel": false,
+            "isDynamic": true,
+            "allowHtml": true,
+            "showRefreshButton": true,
+            "retriever": "retrievers/batch_cleanup.sh",
+            "retrieverParams": {
+              "LOCATION": "$drona_job_dir",
+              "STATUS": "$drona_workflow_status"
+            }
+          }
+        }
+      },
+      "actionRow": {
+        "type": "rowContainer",
+        "label": "",
+        "elements": {
+          "enable": {
+            "type": "checkbox",
+            "style": "button",
+            "name": "afb_cleanup",
+            "resetAfterSubmit": true,
+            "label": "Remove search results",
+            "value": "yes",
+            "compact": true,
+            "help": "Deletes the files when you click Run; the preview lists them first. Cannot be undone."
+          }
+        }
+      }
+    }
   },
   "job_scope": {
     "$ref": "$DRONA_RUNTIME_DIR/forms/drona_scopes.json#/drona_job_scope",

@@ -6,5 +6,6 @@
   "GPU_MONITOR_START": "!retrieve_gpu_monitor_start_nvml('gpu', $drona_gpu_monitor)",
   "GPU_MONITOR_STOP": "!retrieve_gpu_monitor_stop('gpu', $drona_gpu_monitor)",
   "CONTINUE": "!retrieve_continue($drona_create_manage_mode, $afb_continue, $drona_job_dir, $drona_workflow_status, $afb_continue_gpu, $afb_continue_time)",
+  "CLEANUP": "!retrieve_cleanup($drona_create_manage_mode, $afb_cleanup, $drona_job_dir, $drona_workflow_status)",
   "MANAGE": "!retrieve_workflow_actions($drona_create_manage_mode, $drona_delete_workflow, $drona_delete_files, $drona_create_manage_allworkflows, $drona_job_dir)"
 }

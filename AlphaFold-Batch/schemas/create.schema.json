@@ -19,10 +19,10 @@
             "type": "radioGroup",
             "style": "button",
             "name": "afb_source",
-            "label": "Predict",
+            "label": "Input type",
             "options": [
               {
-                "label": "List of proteins (FASTA)",
+                "label": "FASTA file (one or more proteins)",
                 "value": "fasta"
               },
               {
@@ -31,7 +31,37 @@
               }
             ],
             "value": "fasta",
-            "help": "List: one FASTA file, every record is one prediction. JSON files: your own AlphaFold 3 inputs, one prediction per file, also with ligands, DNA, RNA or modifications."
+            "help": "Choose one. FASTA file: your proteins, one prediction per record. Folder: your own AlphaFold 3 input files, one prediction per file."
+          }
+        }
+      },
+      "fastaNoteRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "afb_source.fasta",
+        "elements": {
+          "note": {
+            "type": "staticText",
+            "name": "afb_fasta_note",
+            "label": "",
+            "useLabel": false,
+            "allowHtml": true,
+            "value": "<div style='color:#64748b;font-size:0.85em;'>Each record is one prediction; one record is fine. Separate the chains of a complex with &quot;:&quot;.</div>"
+          }
+        }
+      },
+      "jsonNoteRow": {
+        "type": "rowContainer",
+        "label": "",
+        "condition": "afb_source.json",
+        "elements": {
+          "note": {
+            "type": "staticText",
+            "name": "afb_json_note",
+            "label": "",
+            "useLabel": false,
+            "allowHtml": true,
+            "value": "<div style='color:#64748b;font-size:0.85em;'>Each .json file is one prediction; one file is fine. Use this for ligands, DNA, RNA or modifications.</div>"
           }
         }
       },
@@ -43,8 +73,8 @@
           "fasta": {
             "type": "picker",
             "name": "afb_fasta",
-            "label": "Protein list",
-            "help": "FASTA file with one record per prediction, named after the first word of its '>' line. Chains of one complex are separated by ':' (SEQ1:SEQ2; two copies: SEQ:SEQ).",
+            "label": "FASTA file",
+            "help": "One or more proteins. Every record is one prediction, named after the first word of its '>' line. Chains of one complex are separated by ':' (SEQ1:SEQ2; two copies: SEQ:SEQ).",
             "localLabel": "Cluster",
             "showFiles": "True",
             "files": "True",
@@ -62,7 +92,7 @@
             "label": "Screen against a target",
             "value": "yes",
             "compact": true,
-            "help": "Predict every protein of the list together with the same target, to find which ones bind it. The results are ranked by the ipTM between the target and the protein."
+            "help": "Predict every protein of the FASTA file together with the same target, to find which ones bind it. The results are ranked by the ipTM between the target and the protein."
           }
         }
       },

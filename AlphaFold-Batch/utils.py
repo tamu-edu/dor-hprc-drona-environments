@@ -1,7 +1,8 @@
 """AlphaFold-Batch: map.json functions.
 
 Create: check the inputs, set the resources, and write one GPU job (jobscripts/alphafold-batch.job) that runs
-run_batch.py. The driver runs make_inputs.py before it submits. Manage: submit the same job again to go on."""
+run_batch.py. The driver runs make_inputs.py before it submits. Manage: submit the same job again to go on, or
+remove the search results of finished predictions (clean_batch.py)."""
 import json
 import os
 import re
@@ -12,6 +13,7 @@ from pathlib import Path
 from drona_utils import drona_add_additional_file, drona_add_error, drona_add_mapping, drona_add_note, drona_add_warning
 from drona_runtime_utils import cluster_max_cores, drona_cluster_name, retrieve_slurm_params
 
+import clean_batch
 import make_inputs
 from run_batch import BUCKETS, prediction_cost
 
@@ -105,7 +107,7 @@ def _read_inputs(source, fasta, target, folder):
         args, files = ["--json", folder], [folder]
     else:
         if not fasta:
-            drona_add_error("Select the FASTA file with the proteins to predict.")
+            drona_add_error("Select the FASTA file with the protein or proteins to predict.")
             return None, None
         args, files = ["--fasta", fasta], [fasta]
         if target:
@@ -278,3 +280,31 @@ def retrieve_continue(mode, go_on, job_dir, status, gpu, walltime):
     lines.append("$DRONA_RUNTIME_DIR/schedulers/slurm/drona_wf_driver_sbatch " + JOB_FILE)
     drona_add_note("The job is submitted again. Finished predictions and searches are kept; failed ones are tried again.")
     return "\n".join(lines)
+
+
+def retrieve_cleanup(mode, enable, job_dir, status):
+    """Manage: remove the search results of the finished predictions."""
+    if _value(mode) != "manage" or not _checked(enable):
+        return ""
+    if _value(status) != "DONE":
+        drona_add_error("Free up space: the job of this batch is still waiting or running.")
+        return ""
+    folder = _job_dir(job_dir)
+    if not os.path.isabs(folder):
+        drona_add_error("Free up space: select a workflow first.")
+        return ""
+    try:
+        found = clean_batch.targets(folder)
+    except OSError as e:
+        drona_add_error("Free up space: cannot read %s: %s." % (e.filename, e.strerror))
+        return ""
+    if not found:
+        drona_add_error("Free up space: there are no search results of finished predictions to remove.")
+        return ""
+    names = [os.path.basename(path) for path, _ in found]
+    drona_add_warning("Free up space: Run removes %d file%s, %.1f MB (%s%s). This cannot be undone. Structures, scores and "
+                      "downloads are kept."
+                      % (len(found), "" if len(found) == 1 else "s", sum(size for _, size in found) / 1e6,
+                         ", ".join(names[:5]), ", and %d more" % (len(names) - 5) if len(names) > 5 else ""))
+    return 'echo "==> Removing search results"\npython3 %s %s' % (
+        shlex.quote(str(ENV_DIR / "clean_batch.py")), shlex.quote(folder))

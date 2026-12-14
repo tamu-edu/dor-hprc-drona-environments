@@ -5,4 +5,6 @@ source /etc/profile
 
 [CONTINUE]
 
+[CLEANUP]
+
 [MANAGE]

@@ -72,7 +72,7 @@ def read_fasta(path, problems):
             elif not LETTERS.match(chain):
                 problems.append("%s: not amino acids: %s" % (where, " ".join(sorted(set(re.sub("[A-Z]", "", chain))))))
             elif NUCLEOTIDES.match(chain):
-                problems.append("%s: looks like DNA or RNA; a list is for proteins, use JSON files for this" % where)
+                problems.append("%s: looks like DNA or RNA; a FASTA file is for proteins, use JSON files for this" % where)
         out.append((name, chains))
     return out
 
@@ -237,8 +237,10 @@ def main():
         return 1
     sizes = sorted(residues(d) for d in inputs)
     proteins = {e["sequence"] for d in inputs for kind, e in polymers(d) if kind == "protein"}
-    print("%d predictions, %d to %d residues, %d different protein sequences to search"
-          % (len(inputs), sizes[0], sizes[-1], len(proteins)))
+    print("%d prediction%s, %s residues, %d different protein sequence%s to search"
+          % (len(inputs), "" if len(inputs) == 1 else "s",
+             sizes[0] if sizes[0] == sizes[-1] else "%d to %d" % (sizes[0], sizes[-1]),
+             len(proteins), "" if len(proteins) == 1 else "s"))
     return 0
 
 

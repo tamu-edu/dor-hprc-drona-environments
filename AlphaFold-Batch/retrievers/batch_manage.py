@@ -4,11 +4,13 @@
   batch_manage.py left         hidden field: "wait" while a new batch is in the queue (no cards yet), "yes" when the job
                                ended and predictions are not finished or failed (Continue card), else "no"
   batch_manage.py progress     HTML: counts, bar, time left, what failed and why
+  batch_manage.py summary      HTML: how many are high, grey zone or low; scores of the prediction chosen in the table
   batch_manage.py table        JSON rows of the finished predictions, best first (dynamicTable)
   batch_manage.py structure    JSON for af3_viewer.js: the prediction chosen in the table, else the best one
   batch_manage.py downloads    HTML: links to results.zip, results.csv and the output folder
+  batch_manage.py cleanup      HTML: what clean_batch.py would remove, or when it did
 
-Environment: LOCATION (workflow directory), STATUS (drona_workflow_status), PREDICTION (structure).
+Environment: LOCATION (workflow directory), STATUS (drona_workflow_status), PREDICTION (summary, structure).
 Python 3.6 compatible, standard library only.
 """
 import html
@@ -18,6 +20,9 @@ import re
 import sys
 import time
 from urllib.parse import quote
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+import clean_batch  # noqa: E402
 
 FILES_URL = "/pun/sys/dashboard/files/fs"
 MAX_MATRIX = 500      # the heatmap is about 450 pixels wide
@@ -106,6 +111,86 @@ def progress():
               % (" open" if len(FAILED) <= 5 else "", len(FAILED), rows, more))
 
 
+# --------------------------------------------------------------------------- summary
+
+def tm_band(value):
+    """pTM and ipTM, as in the AlphaFold environment (AlphaFold 3 guidance)."""
+    return ("high", "#0053D6") if value > 0.8 else ("grey zone", "#b58900") if value >= 0.6 else ("low", "#e0662f")
+
+
+def plddt_band(value):
+    return (("very high", "#0053D6") if value >= 90 else ("confident", "#3b9ae1") if value >= 70
+            else ("low", "#b58900") if value >= 50 else ("very low", "#e0662f"))
+
+
+def metric(label, value, form, band=None, hint=""):
+    if value is None:
+        return ""
+    word, colour = band(value) if band else ("", "#0f172a")
+    return ("<div title='%s' style='min-width:7.5rem;padding:6px 10px;border:1px solid #e2e8f0;border-radius:8px;"
+            "background:#fff'><div style='font-size:0.72em;color:#64748b;text-transform:uppercase;letter-spacing:0.04em'>"
+            "%s</div><div style='font-size:1.25em;font-weight:600;color:%s'>%s</div>"
+            "<div style='font-size:0.75em;color:%s'>%s</div></div>"
+            % (html.escape(hint, quote=True), label, colour, form % value, colour, word))
+
+
+def main_score(item):
+    """(label, value) of the score that says most about this prediction."""
+    for key, label in (("target_iptm", "target ipTM"), ("iptm", "ipTM"), ("ptm", "pTM")):
+        if item.get(key) is not None:
+            return label, item[key]
+    return "", None
+
+
+def chosen():
+    """The prediction chosen in the table, else the best one; None when nothing is finished."""
+    name = os.path.basename(os.environ.get("PREDICTION", "").strip())
+    return next((i for i in DONE if i["name"] == name), DONE[0] if DONE else None)
+
+
+def summary():
+    item = chosen()
+    if not item:
+        print("<div style='%s'>No finished predictions yet.</div>" % GREY)
+        return
+    scores = [main_score(i) for i in DONE]
+    bands = [tm_band(v) for _, v in scores if v is not None]
+    counts = " ".join("<span style='margin-right:14px;white-space:nowrap'><span style='color:%s'>&#9679;</span> "
+                      "<b>%d</b> %s</span>" % (colour, bands.count((word, colour)), word)
+                      for word, colour in (tm_band(1), tm_band(0.7), tm_band(0)))
+    labels = [l for l in ("target ipTM", "ipTM", "pTM") if l in [s[0] for s in scores]]
+    by = {"target ipTM": "target ipTM", "ipTM": "ipTM (complexes)", "pTM": "pTM (single chains)"}
+    by = labels[0] if len(labels) == 1 else " or ".join(by[l] for l in labels)
+    print("<div>%s<span style='%s'>by %s: high above 0.8, low below 0.6</span></div>" % (counts, GREY, by))
+    facts = ["%d of %d predictions finished" % (len(DONE), len(ITEMS))]
+    clashes = sum(bool(i.get("has_clash")) for i in DONE)
+    if clashes:
+        facts.append("<span style='color:#e0662f'>%d with clashing chains</span>" % clashes)
+    if BATCH.get("target") and len(bands) and not any(b[0] != "low" for b in bands):
+        facts.append("no protein has a confident interface with the target")
+    print("<div style='%s;margin-top:2px'>%s</div>" % (GREY, " &middot; ".join(facts)))
+
+    atoms = (read_json(os.path.join(ROOT, "output", item["name"], item["name"] + "_confidences.json")) or {}).get(
+        "atom_plddts") or []
+    print("<div style='margin:10px 0 6px;padding-top:8px;border-top:1px solid #e2e8f0'><b>%s</b> &middot; rank %d of %d "
+          "&middot; %d residues</div>"
+          % (html.escape(item["name"]), DONE.index(item) + 1, len(DONE), item["residues"]))
+    print("<div style='display:flex;flex-wrap:wrap;gap:8px'>%s</div>" % "".join([
+        metric("Target ipTM", item.get("target_iptm"), "%.2f", tm_band,
+               "Confidence in how the target and the protein fit together"),
+        metric("ipTM", item.get("iptm"), "%.2f", tm_band, "Confidence in the relative position of the chains"),
+        metric("pTM", item.get("ptm"), "%.2f", tm_band, "Confidence in the overall structure"),
+        metric("Mean pLDDT", sum(atoms) / len(atoms) if atoms else None, "%.1f", plddt_band,
+               "Average confidence per atom of the best model (0-100)"),
+        metric("Ranking score", item.get("ranking_score"), "%.2f", None, "AlphaFold 3 ranking score of the best model"),
+        metric("Disordered", item.get("fraction_disordered"), "%.2f", None,
+               "Fraction of the structure predicted as disordered")]))
+    if item.get("has_clash"):
+        print("<div style='margin-top:6px;color:#e0662f;font-size:0.85em'>The best model has clashing chains.</div>")
+    if len(DONE) > 1:
+        print("<div style='%s;margin-top:6px'>Click a row in the ranking for the scores of another prediction.</div>" % GREY)
+
+
 def table():
     target = bool(BATCH.get("target"))
     columns = [{"title": "Rank", "align": "right", "width": "70px"}, {"title": "Name"}]
@@ -149,12 +234,11 @@ def shrink(matrix):
 
 
 def structure():
-    name = os.path.basename(os.environ.get("PREDICTION", "").strip())
-    if name not in [i["name"] for i in DONE]:
-        name = DONE[0]["name"] if DONE else ""
-    if not name:
+    item = chosen()
+    if not item:
         print(json.dumps({"error": "No finished prediction yet"}))
         return
+    name = item["name"]
     folder = os.path.join(ROOT, "output", name)
     keys = sorted((int(m.group(1)), int(m.group(2))) for m in
                   (re.match(r"seed-(\d+)_sample-(\d+)$", d) for d in os.listdir(folder)) if m)
@@ -209,5 +293,21 @@ def downloads():
     print("".join(lines))
 
 
+def cleanup():
+    found, before = clean_batch.targets(ROOT), clean_batch.cleaned(ROOT)
+    if found:
+        text = ("<b>%.1f MB</b> of search results (alignments and templates, *_data.json) of %d finished prediction%s. Tick "
+                "<b>Remove search results</b>, click Generate to check, then Run. Structures, scores and downloads are kept; "
+                "failed and unfinished predictions keep their search, so the batch can still be continued."
+                % (sum(s for _, s in found) / 1e6, len(found), "" if len(found) == 1 else "s"))
+    elif before:
+        text = ("Search results removed on %s (%.1f MB freed). Structures, scores and downloads are kept."
+                % (html.escape(str(before.get("date", "?"))), (before.get("bytes") or 0) / 1e6))
+    else:
+        text = "No search results of finished predictions to remove."
+    print("<div style='%s'>%s</div>" % (GREY, text))
+
+
 if __name__ == "__main__":
-    {"left": left, "progress": progress, "table": table, "structure": structure, "downloads": downloads}[sys.argv[1]]()
+    {"left": left, "progress": progress, "summary": summary, "table": table, "structure": structure,
+     "downloads": downloads, "cleanup": cleanup}[sys.argv[1]]()
